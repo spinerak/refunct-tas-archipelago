@@ -483,6 +483,9 @@ static mut ARCHIPELAGO_COMPONENT = Component {
             Tas::reset_cubes(true, true);
             spawn_extra_cubes();
         }
+        if ARCHIPELAGO_STATE.gamemode == 22 {
+            Tas::reset_cubes(true, true);
+        }
 
         Tas::abilities_set_swim(true);
         // log("[AP] on_new_game called");
@@ -515,6 +518,7 @@ static mut ARCHIPELAGO_COMPONENT = Component {
     on_reset: fn(old: int, new: int) {},
     on_element_pressed: fn(index: ElementIndex) {
         // ap_log(List::of(ColorfulText { text: f"Pressed {index.element_type} {index.element_index+1} in cluster {index.cluster_index+1}", color: AP_COLOR_GREEN }));
+        ap_log_1(f"Pressed {index.element_type} {index.element_index+1} in cluster {index.cluster_index+1}");
 
         if ARCHIPELAGO_STATE.started == 0 {
             return;
@@ -1877,7 +1881,7 @@ fn archipelago_main_start(){
 
 fn archipelago_object_rando_start(){
     Tas::set_goal_animation_should_play(false);
-    Tas::hide_all_vanilla_platforms();
+    Tas::hide_all_objects(true, false, false, false, false);
 }
 
 fn spawn_extra_cubes(){
