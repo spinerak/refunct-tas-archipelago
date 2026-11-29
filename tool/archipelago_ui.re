@@ -1413,6 +1413,11 @@ fn get_status_text_lines() -> List<ColorfulText> {
                 ColorfulText { text: "Press T to submit..\n", color: AP_COLOR_CYAN },
                 ColorfulText { text: f"\nProgress: {ARCHIPELAGO_STATE.progress_relocate_minigame}", color: COLOR_WHITE },
             ),
+            22 => List::of(
+                ColorfulText { text: "Archipelago - Object Rando\n", color: COLOR_WHITE },
+                ColorfulText { text: f"\nScore: {ARCHIPELAGO_STATE.object_rando_score}", color: COLOR_WHITE },
+                ColorfulText { text: f"\nIn logic: {ARCHIPELAGO_STATE.object_rando_score_in_logic}", color: COLOR_WHITE },
+            ),
 
             _ => List::of(
                 ColorfulText { text: "Archipelago\n", color: COLOR_WHITE },

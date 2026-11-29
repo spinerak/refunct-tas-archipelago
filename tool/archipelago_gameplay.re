@@ -21,7 +21,9 @@ struct ArchipelagoState {
     stepped_on_buttons: List<int>,
     self_stepped_on_buttons: List<int>,
     stepped_on_platforms: List<int>,
+    stepped_on_platforms_OR: List<int>,
     collected_cubes: List<int>,
+    collected_cubes_OR: List<int>,
     cubes_options: int,
     extra_cubes_options: int,
 
@@ -189,6 +191,15 @@ struct ArchipelagoState {
     relocate_yaw: float,
 
 
+    object_rando_number_of_unlocks: int,
+    object_rando_score_in_logic: int,
+    object_rando_triggered: List<int>,
+    object_rando_score: int,
+    object_rando_thresholds: List<int>,
+    object_rando_scores: List<int>,
+    object_rando_groups: List<List<int>>,
+
+
     last_platform_c: Option<int>,
     last_platform_p: Option<int>,
     checked_locations: List<int>,
@@ -230,7 +241,9 @@ fn fresh_archipelago_state() -> ArchipelagoState {
         stepped_on_buttons: List::new(),
         self_stepped_on_buttons: List::new(),
         stepped_on_platforms: List::new(),
+        stepped_on_platforms_OR: List::new(),
         collected_cubes: List::new(),
+        collected_cubes_OR: List::new(),
         cubes_options: -1,
         extra_cubes_options: -1,
 
@@ -396,10 +409,18 @@ fn fresh_archipelago_state() -> ArchipelagoState {
         relocate_pitch: 0.,
         relocate_yaw: 0.,
 
+        object_rando_number_of_unlocks: 0,
+        object_rando_score_in_logic: 0,
+        object_rando_triggered: List::new(),
+        object_rando_score: 0,
+        object_rando_thresholds: List::new(),
+        object_rando_scores: List::new(),
+        object_rando_groups: List::new(),
+
         last_platform_c: Option::None,
         last_platform_p: Option::None,
         checked_locations: List::new(),
-        mod_version: "1.8.0c",
+        mod_version: "2.0.0",
         apworld_version: "",
 
         triggering_clusters: List::new(),
@@ -485,6 +506,14 @@ static mut ARCHIPELAGO_COMPONENT = Component {
         }
         if ARCHIPELAGO_STATE.gamemode == 22 {
             Tas::reset_cubes(true, true);
+            Tas::hide_all_objects(true, true, true, true, true, true, true);
+            Tas::dehide_objects(List::of(ElementIndex { 
+                cluster_index: 0,
+                element_type: ElementType::Platform,
+                element_index: 1,
+            }));
+        } else {
+            Tas::hide_all_objects(false, true, true, true, true, true, true);
         }
 
         Tas::abilities_set_swim(true);
@@ -518,7 +547,7 @@ static mut ARCHIPELAGO_COMPONENT = Component {
     on_reset: fn(old: int, new: int) {},
     on_element_pressed: fn(index: ElementIndex) {
         // ap_log(List::of(ColorfulText { text: f"Pressed {index.element_type} {index.element_index+1} in cluster {index.cluster_index+1}", color: AP_COLOR_GREEN }));
-        ap_log_1(f"Pressed {index.element_type} {index.element_index+1} in cluster {index.cluster_index+1}");
+        // ap_log_1(f"Pressed {index.element_type} {index.element_index+1} in cluster {index.cluster_index+1}");
 
         if ARCHIPELAGO_STATE.started == 0 {
             return;
@@ -569,6 +598,49 @@ static mut ARCHIPELAGO_COMPONENT = Component {
             ARCHIPELAGO_STATE.last_platform_p = Option::Some(index.element_index + 1);
         }
 
+        if ARCHIPELAGO_STATE.gamemode == 22 {
+            //this part is to make more connections!
+            if index.element_type == ElementType::Platform {
+                archipelago_send_check(11010000 + (index.cluster_index + 1) * 100 + index.element_index + 1);
+            }
+            if index.element_type == ElementType::Pipe {
+                archipelago_send_check(11030000 + (index.cluster_index + 1) * 100 + index.element_index + 1);
+            }
+            if index.element_type == ElementType::Lift {
+                archipelago_send_check(11040000 + (index.cluster_index + 1) * 100 + index.element_index + 1);
+            }
+            if index.element_type == ElementType::Springpad {
+                archipelago_send_check(11050000 + (index.cluster_index + 1) * 100 + index.element_index + 1);
+            }
+            //if index.element_type == ElementType::Cube {
+            //    archipelago_send_check(11060000 + (index.cluster_index + 1) * 100 + index.element_index + 1);
+            //}
+
+            //if index.element_type == ElementType::Platform {
+            //    let id = 11010000 + (index.cluster_index + 1) * 100 + index.element_index + 1;
+            //    if !ARCHIPELAGO_STATE.object_rando_triggered.contains(id) {
+            //        ARCHIPELAGO_STATE.object_rando_triggered.push(id);
+            //        ARCHIPELAGO_STATE.object_rando_score += 1;
+            //        archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+            //    }
+            //}
+            //if index.element_type == ElementType::Cube {
+            //    let id = 11060000 + (index.cluster_index + 1) * 100 + index.element_index + 1;
+            //    if !ARCHIPELAGO_STATE.object_rando_triggered.contains(id) {
+            //        ARCHIPELAGO_STATE.object_rando_triggered.push(id);
+            //        ARCHIPELAGO_STATE.object_rando_score += 1;
+            //        archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+            //        ARCHIPELAGO_STATE.object_rando_score += 1;
+            //        archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+            //        ARCHIPELAGO_STATE.object_rando_score += 1;
+            //        archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+            //        ARCHIPELAGO_STATE.object_rando_score += 1;
+            //        archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+            //        ARCHIPELAGO_STATE.object_rando_score += 1;
+            //        archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+            //    }
+            //}
+        }
 
 
         if ARCHIPELAGO_STATE.gamemode == 0 {
@@ -1092,6 +1164,32 @@ fn archipelago_received_bounce(slot: int, player_name: string, timenow: int, mil
 
 }
 
+fn dehide_objects() {
+    let mut counter = 0;
+    while counter < ARCHIPELAGO_STATE.object_rando_number_of_unlocks && counter < ARCHIPELAGO_STATE.object_rando_groups.len() {
+        for item_id in ARCHIPELAGO_STATE.object_rando_groups.get(counter).unwrap() {
+            let mut el_t = ElementType::Cube;
+            if item_id > 11060000 {
+                el_t = ElementType::Cube;
+            } else if item_id > 11050000 {
+                el_t = ElementType::Springpad;
+            } else if item_id > 11040000 {
+                el_t = ElementType::Lift;
+            } else if item_id > 11030000 {
+                el_t = ElementType::Pipe;
+            } else if item_id > 11010000 {
+                el_t = ElementType::Platform;
+            }
+            Tas::dehide_objects(List::of(ElementIndex {
+                cluster_index: (item_id % 10000) / 100 - 1,
+                element_type: el_t,
+                element_index: (item_id % 100) - 1,
+            }));
+        }
+        counter += 1;
+    }
+}
+
 fn archipelago_process_item(item_id: int, starting_index: int, item_index: int) {
 
     if item_id == 9999999 {  // Grass
@@ -1180,13 +1278,6 @@ fn archipelago_process_item(item_id: int, starting_index: int, item_index: int) 
             if !ARCHIPELAGO_STATE.triggered_clusters.contains(clusterindex) {
                 ARCHIPELAGO_STATE.triggering_clusters.push(clusterindex);
             }
-        }
-    }
-
-    if ARCHIPELAGO_STATE.gamemode == 22 {
-        if item_id == 999 { 
-            // activate platform 2-2 just to test
-            Tas::spawn_vanilla_platform(2,2);
         }
     }
     
@@ -1536,6 +1627,17 @@ fn archipelago_received_item(index: int, item_id: int, starting_index: int) {
         ARCHIPELAGO_STATE.unlock_relocate_minigame = true;
         return;
     }
+    if item_id == 9999850 {
+        ARCHIPELAGO_STATE.object_rando_number_of_unlocks += 1;
+        if ARCHIPELAGO_STATE.object_rando_number_of_unlocks-1 >= ARCHIPELAGO_STATE.object_rando_thresholds.len() {
+            ARCHIPELAGO_STATE.object_rando_score_in_logic = 340;
+        } else {
+            ARCHIPELAGO_STATE.object_rando_score_in_logic = ARCHIPELAGO_STATE.object_rando_thresholds.get(ARCHIPELAGO_STATE.object_rando_number_of_unlocks-1).unwrap();
+        }
+        if ARCHIPELAGO_STATE.started == 2 && ARCHIPELAGO_STATE.gamemode == 22 {
+            dehide_objects();
+        }
+    }
 
     ARCHIPELAGO_STATE.received_items.push(item_id);
     if ARCHIPELAGO_STATE.started < 2 {
@@ -1881,7 +1983,17 @@ fn archipelago_main_start(){
 
 fn archipelago_object_rando_start(){
     Tas::set_goal_animation_should_play(false);
-    Tas::hide_all_objects(true, false, false, false, false);
+    Tas::abilities_set_swim(false);
+    Tas::abilities_set_wall_jump(2, false);
+    Tas::abilities_set_ledge_grab(true);
+    Tas::abilities_set_jump_pads(true);
+    Tas::abilities_set_pipes(true);
+    Tas::abilities_set_lifts(true);
+    
+    archipelago_activate_stepped_on_platforms_OR(List::of());
+    archipelago_collect_collected_cubes_OR();
+
+    dehide_objects();
 }
 
 fn spawn_extra_cubes(){
@@ -3177,6 +3289,14 @@ fn archipelago_checked_location(id: int){
         // no need to add to a list
         archipelago_collect_one_collected_extra_cube(id);
     }
+    if id >= 11010000 && id < 11020000 {
+        ARCHIPELAGO_STATE.stepped_on_platforms_OR.push(id);
+        archipelago_activate_stepped_on_platforms_OR(List::of(id));
+    }
+    if id >= 11060000 && id < 11070000 {
+        ARCHIPELAGO_STATE.collected_cubes_OR.push(id);
+        archipelago_collect_one_collected_cube_OR(id);
+    }
     let vanilla_locations = List::of(10020101, 10020201, 10020301, 10020401, 10020501, 10020601, 10020701, 10020702, 10020801, 10020901, 10021001, 10021002, 10021101, 10021201, 10021301, 10021401, 10021501, 10021601, 10021701, 10021801, 10021802, 10021901, 10022001, 10022101, 10022201, 10022301, 10022401, 10022501, 10022601, 10022602, 10022603, 10022701, 10022801, 10022802, 10022901, 10023001, 10023101);
     if vanilla_locations.contains(id) {
         let mut number_pressed = 0;
@@ -3476,10 +3596,11 @@ fn archipelago_retrieved(key: string, value: string){
 }
 
 fn archipelago_send_check(id: int){
+    // CHANGE THIS BACK PLLLLLLLEEEEEEAAAAASE TO NOT DOUBLE DUPLICATE LOCATION CHECKS
+    Tas::archipelago_send_check(id);
     if ARCHIPELAGO_STATE.checked_locations.contains(id) {
         return;
     }
-    Tas::archipelago_send_check(id);
     archipelago_checked_location(id);
 }
 
@@ -3517,8 +3638,28 @@ fn archipelago_activate_stepped_on_platforms(list: List<int>){
         let plat = (id - 10010000) % 100;
 
         Tas::trigger_element_by_type(cluster-1, "Platform", plat-1);
+        // ap_log_1(f"Activating platform at cluster {cluster} plat {plat} for MR");
     }
 }
+
+fn archipelago_activate_stepped_on_platforms_OR(list: List<int>){
+    if ARCHIPELAGO_STATE.gamemode != 22 {
+        return;
+    }
+    return;
+    let mut list2 = list;
+    if list2.len() == 0 {
+        list2 = ARCHIPELAGO_STATE.stepped_on_platforms_OR;
+    }
+    for id in list2 {
+        let cluster = (id - 11010000) / 100;
+        let plat = (id - 11010000) % 100;
+
+        Tas::trigger_element_by_type(cluster-1, "Platform", plat-1);
+        // ap_log_1(f"Activating platform at cluster {cluster} plat {plat} for OR");
+    }
+}
+
 fn collect_all_vanilla_cubes(){
     let all_cubes = Tas::get_vanilla_cubes();
     for cube in all_cubes {
@@ -3537,6 +3678,18 @@ fn archipelago_collect_one_collected_cube(id: int){
     }
     let cluster = (id - 10060000) / 100;
     let plat = (id - 10060000) % 100;
+
+    match Tas::get_vanilla_cube(cluster-1, plat-1) {
+        Option::Some(cube) => { Tas::collect_cube(cube); },
+        Option::None => {}
+    }
+}
+fn archipelago_collect_one_collected_cube_OR(id: int){
+    if ARCHIPELAGO_STATE.gamemode != 22 {
+        return;
+    }
+    let cluster = (id - 11060000) / 100;
+    let plat = (id - 11060000) % 100;
 
     match Tas::get_vanilla_cube(cluster-1, plat-1) {
         Option::Some(cube) => { Tas::collect_cube(cube); },
@@ -3569,9 +3722,28 @@ fn archipelago_collect_collected_cubes(){
                 Tas::set_cube_collision(cube, false);
             }
         }
-
     }
 }
+fn archipelago_collect_collected_cubes_OR(){
+    for id in ARCHIPELAGO_STATE.collected_cubes_OR {
+        let cluster = (id - 11060000) / 100;
+        let plat = (id - 11060000) % 100;
+
+        match Tas::get_vanilla_cube(cluster-1, plat-1) {
+            Option::Some(cube) => { Tas::collect_cube(cube); },
+            Option::None => {}
+        }
+    }
+
+    let all_cubes = Tas::get_vanilla_cubes();
+    for cube in all_cubes {
+        Tas::set_cube_color(cube, Color { red: 1., green: 0., blue: 0., alpha: 1. });
+        Tas::set_cube_scale(cube, 2.0);
+    }
+}
+
+
+
 fn archipelago_collect_one_collected_extra_cube(loc_collected: int){
     if ARCHIPELAGO_STATE.gamemode != 0 {
         return;
@@ -3667,7 +3839,6 @@ fn archipelago_received_slot_data(key: string, value: string){
     if key == "extra_cubes" {
         ARCHIPELAGO_STATE.extra_cubes_options = value.parse_int().unwrap();
     }
-
     if key == "has_clique" {
         if value == "true" {
             ARCHIPELAGO_STATE.has_clique = true;
@@ -3684,5 +3855,23 @@ fn archipelago_received_slot_data(key: string, value: string){
     }
     if key == "relocate_minigame_seed" {
         ARCHIPELAGO_STATE.relocate_seed = value.parse_float().unwrap();
+    }
+}
+
+fn archipelago_received_slot_data_list(key: string, value: List<int>){
+    if key == "object_rando_thresholds" {
+        ARCHIPELAGO_STATE.object_rando_thresholds = value;
+    }
+    if key == "object_rando_scores" {
+        ARCHIPELAGO_STATE.object_rando_scores = value;
+    }
+    if key.starts_with("object_rando_groups") {
+        ARCHIPELAGO_STATE.object_rando_groups.push(value);
+    }
+}
+
+fn archipelago_received_slot_data_list_list(key: string, value: List<List<int>>){
+    if key == "object_rando_groups" {
+        ARCHIPELAGO_STATE.object_rando_groups = value;
     }
 }

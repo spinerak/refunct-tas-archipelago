@@ -18,7 +18,7 @@ fn main() {
     let mut tas;
     #[cfg(windows)]
     {
-        println!("Version number 1.8.0c (or higher if I forgot to update this line)");
+        println!("Version number 2.0.0 (or higher if I forgot to update this line)");
         // inject dll
         println!("Testing if DLL is already injected");
         match Tas::new() {

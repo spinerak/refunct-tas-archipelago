@@ -119,7 +119,7 @@ pub fn create_config(rebo_stream_tx: Sender<ReboToStream>) -> ReboConfig {
         .add_function(destroy_spawners)
         .add_function(disable_collision_randomly)
         .add_function(hide_all_objects)
-        .add_function(spawn_vanilla_platform)
+        .add_function(dehide_objects)
         .add_function(set_platform_collision)
 
         .add_function(spawn_cube_rebo)
@@ -290,6 +290,7 @@ pub fn create_config(rebo_stream_tx: Sender<ReboToStream>) -> ReboConfig {
         .add_required_rebo_function(archipelago_got_grass)
         .add_required_rebo_function(archipelago_checked_location)
         .add_required_rebo_function(archipelago_received_slot_data)
+        .add_required_rebo_function(archipelago_received_slot_data_list)
         .add_required_rebo_function(archipelago_register_slot)
         .add_required_rebo_function(archipelago_register_player)
         .add_required_rebo_function(archipelago_register_game_item)
@@ -792,10 +793,38 @@ fn step_internal<'i>(vm: &mut VmContext<'i, '_, '_>, expr_span: Span, suspend: S
                     }
 
                     for (key, value) in info.slot_data.as_object().unwrap() {
-                        archipelago_received_slot_data(vm,
-                            key.clone(),
-                            value.clone().to_string()
-                        )?;
+                        if value.is_array() {
+                            let array = value.as_array().unwrap();
+
+                            if array.first().is_some_and(|v| v.is_array()) {
+                                // Vec<Vec<i64>>
+                                for (i, inner) in array.iter().enumerate() {
+                                    archipelago_received_slot_data_list(
+                                        vm,
+                                        format!("{}__{}", key, i),
+                                        inner.as_array().unwrap()
+                                            .iter()
+                                            .map(|v| v.as_i64().unwrap())
+                                            .collect::<Vec<i64>>()
+                                    )?;
+                                }
+                            } else {
+                                // Vec<i64>
+                                archipelago_received_slot_data_list(
+                                    vm,
+                                    key.clone(),
+                                    array.iter()
+                                        .map(|v| v.as_i64().unwrap())
+                                        .collect::<Vec<i64>>()
+                                )?;
+                            }
+                        } else {
+                            archipelago_received_slot_data(
+                                vm,
+                                key.clone(),
+                                value.clone().to_string()
+                            )?;
+                        }
                     }
 
                     for (key, value) in info.slot_info {
@@ -1396,6 +1425,7 @@ extern "rebo" {
     fn archipelago_got_grass();
     fn archipelago_checked_location(id: usize);
     fn archipelago_received_slot_data(name_of_options: String, value_of_options: String);
+    fn archipelago_received_slot_data_list(name_of_options: String, value_of_options: Vec<i64>);
     fn archipelago_init(gamemode: usize);
     fn archipelago_set_own_id(team: isize, slot: isize);
     fn archipelago_register_slot(index: isize, name: String, game: String, slot_type: usize, group_members: Vec<isize>);
@@ -2412,47 +2442,87 @@ fn disable_collision_randomly(id1: i32, id2: i32) {
 }
 
 #[rebo::function("Tas::hide_all_objects")]
-fn hide_all_objects(unl1: bool, unl2: bool, unl3: bool, unl4: bool, unl5: bool) {
+fn hide_all_objects(hide: bool, unl1: bool, unl2: bool, unl3: bool, unl4: bool, unl5: bool, unl6: bool) {
     UeScope::with(|scope| {
         LEVELS.lock().unwrap().iter().for_each(|level| {
             if unl1 {
                 level.platforms.iter().for_each(|platform| {
                     let platform = scope.get(platform);
-                    platform.set_collision(false);
-                    platform.set_hidden(true);
+                    platform.set_collision(!hide);
+                    platform.set_hidden(hide);
                 });
             }
             if unl2 {
                 level.buttons.iter().for_each(|platform| {
                     let platform = scope.get(platform);
-                    platform.set_collision(false);
-                    platform.set_hidden(true);
+                    platform.set_collision(!hide);
+                    platform.set_hidden(hide);
                 });
             }
             if unl3 {
                 level.springpads.iter().for_each(|platform| {
                     let platform = scope.get(platform);
-                    platform.set_collision(false);
-                    platform.set_hidden(true);
+                    platform.set_collision(!hide);
+                    platform.set_hidden(hide);
                 });
             }
             if unl4 {
                 level.lifts.iter().for_each(|platform| {
                     let platform = scope.get(platform);
-                    platform.set_collision(false);
-                    platform.set_hidden(true);
+                    platform.set_collision(!hide);
+                    platform.set_hidden(hide);
                 });
             }
             if unl5 {
                 level.pipes.iter().for_each(|platform| {
                     let platform = scope.get(platform);
-                    platform.set_collision(false);
-                    platform.set_hidden(true);
+                    platform.set_collision(!hide);
+                    platform.set_hidden(hide);
+                });
+            }
+            if unl6 {
+                level.cubes.iter().for_each(|platform| {
+                    let platform = scope.get(platform);
+                    platform.set_collision(!hide);
+                    platform.set_hidden(hide);
                 });
             }
         });
     });
 }
+
+#[rebo::function("Tas::dehide_objects")]
+fn dehide_objects(objects: Vec<ElementIndex>) {
+    UeScope::with(|scope| {
+        let levels = LEVELS.lock().unwrap();
+
+        for object in objects {
+            let Some(level) = levels.get(object.cluster_index) else {
+                continue;
+            };
+
+            macro_rules! dehide {
+                ($list:expr) => {
+                    if let Some(element) = $list.get(object.element_index) {
+                        let element = scope.get(element);
+                        element.set_collision(true);
+                        element.set_hidden(false);
+                    }
+                };
+            }
+
+            match object.element_type {
+                ElementType::Platform => dehide!(level.platforms),
+                ElementType::Cube => dehide!(level.cubes),
+                ElementType::Button => dehide!(level.buttons),
+                ElementType::Lift => dehide!(level.lifts),
+                ElementType::Pipe => dehide!(level.pipes),
+                ElementType::Springpad => dehide!(level.springpads),
+            }
+        }
+    });
+}
+
 
 #[rebo::function("Tas::spawn_vanilla_platform")]
 fn spawn_vanilla_platform(cluster_to_find: usize, platform_to_find: usize) {
