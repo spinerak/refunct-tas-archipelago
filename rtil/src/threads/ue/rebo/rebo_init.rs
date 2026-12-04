@@ -159,6 +159,7 @@ pub fn create_config(rebo_stream_tx: Sender<ReboToStream>) -> ReboConfig {
         .add_function(archipelago_ds_set_notify)
         .add_function(archipelago_ds_set_add)
         .add_function(archipelago_ds_set_max)
+        .add_function(archipelago_ds_push)
         .add_function(get_level)
         .add_function(set_level_rebo)
         .add_function(trigger_element)
@@ -296,6 +297,7 @@ pub fn create_config(rebo_stream_tx: Sender<ReboToStream>) -> ReboConfig {
         .add_required_rebo_function(archipelago_register_game_item)
         .add_required_rebo_function(archipelago_register_game_location)
         .add_required_rebo_function(archipelago_retrieved)
+        .add_required_rebo_function(archipelago_retrieved_list)
         .add_required_rebo_function(archipelago_print_json_message)
         .add_required_rebo_function(archipelago_received_death)
         .add_required_rebo_function(archipelago_received_bounce)
@@ -1008,9 +1010,16 @@ fn step_internal<'i>(vm: &mut VmContext<'i, '_, '_>, expr_span: Span, suspend: S
                         if value.is_null() {
                             continue;
                         }
-                        match serde_json::to_string(value) {
-                            Ok(s) => archipelago_retrieved(vm, key.clone(), s)?,
-                            Err(e) => log!("Failed to serialize archipelago key {} value: {}", key, e),
+                        if value.is_array() {
+                            match serde_json::from_value(value.clone()) {
+                                Ok(list) => archipelago_retrieved_list(vm, key.clone(), list)?,
+                                Err(e) => log!("Failed to deserialize archipelago key {} list: {}", key, e),
+                            }
+                        } else {
+                            match serde_json::to_string(value) {
+                                Ok(s) => archipelago_retrieved(vm, key.clone(), s)?,
+                                Err(e) => log!("Failed to serialize archipelago key {} value: {}", key, e),
+                            }
                         }
                     }
                 },
@@ -1021,7 +1030,14 @@ fn step_internal<'i>(vm: &mut VmContext<'i, '_, '_>, expr_span: Span, suspend: S
                     log!("{}", msg);
                     let key = reply.key;
                     let value = reply.value;
-                    archipelago_retrieved(vm, key.clone(), value.to_string())?;
+                    if value.is_array() {
+                        match serde_json::from_value(value.clone()) {
+                            Ok(list) => archipelago_retrieved_list(vm, key.clone(), list)?,
+                            Err(e) => log!("Failed to deserialize archipelago key {} list: {}", key, e),
+                        }
+                    } else {
+                        archipelago_retrieved(vm, key.clone(), value.to_string())?;
+                    }
                 },
             }
         }
@@ -1434,6 +1450,7 @@ extern "rebo" {
     fn archipelago_register_game_location(game_name: String, location_name: String, location_id: String);
     fn archipelago_print_json_message(json_message: ReboPrintJSONMessage);
     fn archipelago_retrieved(key: String, value: String);
+    fn archipelago_retrieved_list(key: String, value: Vec<i64>);
     fn archipelago_received_death(source: String, cause: String);
     fn archipelago_received_bounce(slot: i64, playername: String, timenow: i64, milliseconds: i64, xs: Vec<i64>, ys: Vec<i64>, zs: Vec<i64>);
     fn archipelago_tick(time: u64);
@@ -3442,6 +3459,22 @@ fn archipelago_ds_set_max(
         vec![DataStorageOperation::Max(value)],
     ) {
         log!("archipelago_ds_set_max failed: {}", e);
+    }
+}
+#[rebo::function("Tas::archipelago_ds_push")]
+fn archipelago_ds_push(
+    key: String,
+    default: Vec<i64>,
+    push_value: i64
+) {
+    // make a serde list with push_value in it, so just a list with only push_value
+    let push_list = vec![serde_json::to_value(push_value).unwrap()];
+    if let Err(e) = archipelago_ds_set(
+        key,
+        &default,
+        vec![DataStorageOperation::Add(serde_json::Value::Array(push_list))],
+    ) {
+        log!("archipelago_ds_push failed: {}", e);
     }
 }
 #[rebo::function("Tas::archipelago_ds_get")]

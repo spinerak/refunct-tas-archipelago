@@ -1426,7 +1426,7 @@ fn get_status_text_lines() -> List<ColorfulText> {
         }
     });
 
-    let warplist = List::of(5,6,7,8,10,14,19,20);
+    let warplist = List::of(5,6,7,8,10,14,19,20,22);
     if warplist.contains(ARCHIPELAGO_STATE.gamemode) {
         if ARCHIPELAGO_STATE.r_count > 0 {
             let tttt = f"\n[{ARCHIPELAGO_STATE.r_count}/10]: warp to start";
