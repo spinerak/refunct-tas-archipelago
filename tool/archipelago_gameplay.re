@@ -156,7 +156,6 @@ struct ArchipelagoState {
     unlock_clique_button: bool,
     got_clique_cube: bool,
     done_clique_button: bool,
-    just_clique: bool,
     has_clique: bool,
     clique_fillers_collected: int,
     clique_item_id: int,
@@ -191,6 +190,7 @@ struct ArchipelagoState {
 
     object_rando_number_of_unlocks: int,
     object_rando_score_in_logic: int,
+    object_rando_done: bool,
     object_rando_triggered: List<int>,
     object_rando_score: int,
     object_rando_thresholds: List<int>,
@@ -374,7 +374,6 @@ fn fresh_archipelago_state() -> ArchipelagoState {
         unlock_clique_button: false,
         got_clique_cube: false,
         done_clique_button: false,
-        just_clique: false,
         has_clique: false,
         clique_fillers_collected: 0,
         clique_item_id: 0,
@@ -407,6 +406,7 @@ fn fresh_archipelago_state() -> ArchipelagoState {
 
         object_rando_number_of_unlocks: 0,
         object_rando_score_in_logic: 0,
+        object_rando_done: false,
         object_rando_triggered: List::new(),
         object_rando_score: 0,
         object_rando_thresholds: List::new(),
@@ -575,9 +575,6 @@ static mut ARCHIPELAGO_COMPONENT = Component {
                     ARCHIPELAGO_STATE.has_goaled = true;
                     Tas::trigger_goal_animation();
                 }
-                if ARCHIPELAGO_STATE.just_clique {
-                    Tas::archipelago_goal();
-                }
             }
             return;
         }
@@ -616,7 +613,7 @@ static mut ARCHIPELAGO_COMPONENT = Component {
                     ARCHIPELAGO_STATE.object_rando_triggered.push(id);
                     Tas::archipelago_ds_push(f"RFObjRan_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}", List::new(), id);
                     ARCHIPELAGO_STATE.object_rando_score += 1;
-                    archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+                    archipelago_send_check_OR(10180000 + ARCHIPELAGO_STATE.object_rando_score);
                 }
             }
             if index.element_type == ElementType::Cube {
@@ -625,15 +622,15 @@ static mut ARCHIPELAGO_COMPONENT = Component {
                     ARCHIPELAGO_STATE.object_rando_triggered.push(id);
                     Tas::archipelago_ds_push(f"RFObjRan_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}", List::new(), id);
                     ARCHIPELAGO_STATE.object_rando_score += 1;
-                    archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+                    archipelago_send_check_OR(10180000 + ARCHIPELAGO_STATE.object_rando_score);
                     ARCHIPELAGO_STATE.object_rando_score += 1;
-                    archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+                    archipelago_send_check_OR(10180000 + ARCHIPELAGO_STATE.object_rando_score);
                     ARCHIPELAGO_STATE.object_rando_score += 1;
-                    archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+                    archipelago_send_check_OR(10180000 + ARCHIPELAGO_STATE.object_rando_score);
                     ARCHIPELAGO_STATE.object_rando_score += 1;
-                    archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+                    archipelago_send_check_OR(10180000 + ARCHIPELAGO_STATE.object_rando_score);
                     ARCHIPELAGO_STATE.object_rando_score += 1;
-                    archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+                    archipelago_send_check_OR(10180000 + ARCHIPELAGO_STATE.object_rando_score);
                 }
             }
         }
@@ -1361,6 +1358,10 @@ fn archipelago_tick(time: int) {
                     Tas::set_location(Location { x: -500., y: -1125., z: 90. }); 
                     Tas::set_rotation(Rotation { pitch: 0., yaw: 90., roll: 0. });
                 }
+                if ARCHIPELAGO_STATE.gamemode == 22 {
+                    Tas::set_location(Location { x: -500., y: -1125., z: 90. }); 
+                    Tas::set_rotation(Rotation { pitch: 0., yaw: 90., roll: 0. });
+                }
                 ARCHIPELAGO_STATE.r_count = 0;
             }
             ARCHIPELAGO_STATE.last_r_tick = time;
@@ -1626,7 +1627,7 @@ fn archipelago_received_item(index: int, item_id: int, starting_index: int) {
     if item_id == 9999850 {
         ARCHIPELAGO_STATE.object_rando_number_of_unlocks += 1;
         if ARCHIPELAGO_STATE.object_rando_number_of_unlocks-1 >= ARCHIPELAGO_STATE.object_rando_thresholds.len() {
-            ARCHIPELAGO_STATE.object_rando_score_in_logic = 340;
+            ARCHIPELAGO_STATE.object_rando_score_in_logic = ARCHIPELAGO_STATE.object_rando_thresholds.get(ARCHIPELAGO_STATE.object_rando_thresholds.len()-1).unwrap();
         } else {
             ARCHIPELAGO_STATE.object_rando_score_in_logic = ARCHIPELAGO_STATE.object_rando_thresholds.get(ARCHIPELAGO_STATE.object_rando_number_of_unlocks-1).unwrap();
         }
@@ -1871,6 +1872,25 @@ fn archipelago_init(gamemode: int){
     }
 }
 
+fn archipelago_setup_datastorage(){
+    // datastorage stuff
+    
+    // needs a list of keys
+    let keys = List::of(
+        f"RFBB_r_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
+        f"RFBB_b_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
+        f"RFBB_g_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
+        f"RFBB_y_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
+        f"RFBBL_r_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
+        f"RFBBL_b_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
+        f"RFBBL_g_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
+        f"RFBBL_y_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
+        f"RFObjRan_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
+    );
+    Tas::archipelago_ds_set_notify(keys);
+    Tas::archipelago_ds_get(keys);
+}
+
 fn archipelago_start(){
     ARCHIPELAGO_STATE.grass = 0;
 
@@ -1985,13 +2005,6 @@ fn archipelago_object_rando_start(){
     Tas::abilities_set_jump_pads(true);
     Tas::abilities_set_pipes(true);
     Tas::abilities_set_lifts(true);
-
-        // needs a list of keys
-    let keys = List::of(
-        f"RFObjRan_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
-    );
-    Tas::archipelago_ds_set_notify(keys);
-    Tas::archipelago_ds_get(keys);
     
     archipelago_object_rando_activate_stuff(List::of());
 
@@ -2300,15 +2313,6 @@ fn archipelago_block_brawl_start(){
     ARCHIPELAGO_STATE.block_brawl_cubes_collected = 0;
     ARCHIPELAGO_STATE.score_for_next_block_brawl = 1;
 
-    // needs a list of keys
-    let keys = List::of(
-        f"RFBB_r_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
-        f"RFBB_b_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
-        f"RFBB_g_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
-        f"RFBB_y_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}"
-    );
-    Tas::archipelago_ds_set_notify(keys);
-    Tas::archipelago_ds_get(keys);
 
     let mut i = 0;
     if ARCHIPELAGO_STATE.block_brawl_mode % 2 == 0 {
@@ -2437,15 +2441,6 @@ fn archipelago_block_blub_start(){
     ARCHIPELAGO_STATE.block_blub_cubes_collected = 0;
     ARCHIPELAGO_STATE.score_for_next_block_blub = 1;
 
-    // needs a list of keys
-    let keys = List::of(
-        f"RFBBL_r_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
-        f"RFBBL_b_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
-        f"RFBBL_g_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}",
-        f"RFBBL_y_{ARCHIPELAGO_ROOM_INFO.this_player_team}_{ARCHIPELAGO_ROOM_INFO.this_player_slot}"
-    );
-    Tas::archipelago_ds_set_notify(keys);
-    Tas::archipelago_ds_get(keys);
 
     let mut i = 0;
     while i < 200 {
@@ -2639,19 +2634,6 @@ fn archipelago_clique_start(){
 
     if ARCHIPELAGO_STATE.unlock_clique_button && !ARCHIPELAGO_STATE.done_clique_button {
         Tas::enable_button(0, 0, Color { red: 1., green: 1., blue: 0., alpha: 1. });
-    }
-
-    //LOG get_location: x=-1252.0234, y=-2501.905, z=339.27008
-    //LOG get_location: x=-1747.2638, y=-2500.0452, z=339.27008
-    if ARCHIPELAGO_STATE.just_clique {
-        Tas::spawn_cube(Location { x: -1750., y: -2500., z: 300. });
-        Tas::spawn_cube(Location { x: -1679., y: -2500., z: 300. });
-        Tas::spawn_cube(Location { x: -1608., y: -2500., z: 300. });
-        Tas::spawn_cube(Location { x: -1537., y: -2500., z: 300. });
-        Tas::spawn_cube(Location { x: -1466., y: -2500., z: 300. });
-        Tas::spawn_cube(Location { x: -1394., y: -2500., z: 300. });
-        Tas::spawn_cube(Location { x: -1322., y: -2500., z: 300. });
-        Tas::spawn_cube(Location { x: -1250., y: -2500., z: 300. });
     }
 }
 
@@ -3604,22 +3586,22 @@ fn archipelago_retrieved_list(key: string, value: List<int>){
                 ARCHIPELAGO_STATE.object_rando_triggered.push(id);
                 if id < 11060000 {
                     ARCHIPELAGO_STATE.object_rando_score += 1;
-                    archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+                    archipelago_send_check_OR(10180000 + ARCHIPELAGO_STATE.object_rando_score);
 
                     let cluster = (id - 11010000) / 100;
                     let plat = (id - 11010000) % 100;
                     Tas::trigger_element_by_type(cluster-1, "Platform", plat-1);
                 } else {
                     ARCHIPELAGO_STATE.object_rando_score += 1;
-                    archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+                    archipelago_send_check_OR(10180000 + ARCHIPELAGO_STATE.object_rando_score);
                     ARCHIPELAGO_STATE.object_rando_score += 1;
-                    archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+                    archipelago_send_check_OR(10180000 + ARCHIPELAGO_STATE.object_rando_score);
                     ARCHIPELAGO_STATE.object_rando_score += 1;
-                    archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+                    archipelago_send_check_OR(10180000 + ARCHIPELAGO_STATE.object_rando_score);
                     ARCHIPELAGO_STATE.object_rando_score += 1;
-                    archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+                    archipelago_send_check_OR(10180000 + ARCHIPELAGO_STATE.object_rando_score);
                     ARCHIPELAGO_STATE.object_rando_score += 1;
-                    archipelago_send_check(10180000 + ARCHIPELAGO_STATE.object_rando_score);
+                    archipelago_send_check_OR(10180000 + ARCHIPELAGO_STATE.object_rando_score);
 
                     let cluster = (id - 11060000) / 100;
                     let plat = (id - 11060000) % 100;
@@ -3641,6 +3623,15 @@ fn archipelago_send_check(id: int){
     Tas::archipelago_send_check(id);
     archipelago_checked_location(id);
 }
+fn archipelago_send_check_OR(id: int){
+    if ARCHIPELAGO_STATE.object_rando_score >= ARCHIPELAGO_STATE.object_rando_scores.get(ARCHIPELAGO_STATE.object_rando_scores.len()-1).unwrap() {
+        ARCHIPELAGO_STATE.object_rando_done = true;
+    }
+    if ARCHIPELAGO_STATE.object_rando_scores.contains(id - 10180000) {
+        archipelago_send_check(id);
+    }
+}
+
 
 fn archipelago_activate_stepped_on_one_button(id: int){
     if ARCHIPELAGO_STATE.gamemode != 0 {
@@ -3857,10 +3848,6 @@ fn archipelago_received_slot_data(key: string, value: string){
             ARCHIPELAGO_STATE.has_clique = true;
         }
     }
-    if key == "just_clique" && value == "1" {
-        ARCHIPELAGO_STATE.just_clique = true;
-        ARCHIPELAGO_STATE.gamemode = 17;
-    }
     if key == "see_other_players" {
         if value.parse_int().unwrap() > 0 {
             Tas::set_bounce(value.parse_int().unwrap());
@@ -3871,7 +3858,7 @@ fn archipelago_received_slot_data(key: string, value: string){
     }
 }
 
-fn archipelago_received_slot_data_list(key: string, value: List<int>){
+fn archipelago_received_slot_data_list_of_ints(key: string, value: List<int>){
     if key == "object_rando_thresholds" {
         ARCHIPELAGO_STATE.object_rando_thresholds = value;
     }

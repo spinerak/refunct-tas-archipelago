@@ -291,7 +291,7 @@ pub fn create_config(rebo_stream_tx: Sender<ReboToStream>) -> ReboConfig {
         .add_required_rebo_function(archipelago_got_grass)
         .add_required_rebo_function(archipelago_checked_location)
         .add_required_rebo_function(archipelago_received_slot_data)
-        .add_required_rebo_function(archipelago_received_slot_data_list)
+        .add_required_rebo_function(archipelago_received_slot_data_list_of_ints)
         .add_required_rebo_function(archipelago_register_slot)
         .add_required_rebo_function(archipelago_register_player)
         .add_required_rebo_function(archipelago_register_game_item)
@@ -305,6 +305,7 @@ pub fn create_config(rebo_stream_tx: Sender<ReboToStream>) -> ReboConfig {
         .add_required_rebo_function(block_brawl_tick)
         .add_required_rebo_function(archipelago_init)
         .add_required_rebo_function(archipelago_set_own_id)
+        .add_required_rebo_function(archipelago_setup_datastorage)
         .add_required_rebo_function(ap_log_error)
         .add_required_rebo_function(on_level_state_change)
         .add_required_rebo_function(on_resolution_change)
@@ -801,7 +802,7 @@ fn step_internal<'i>(vm: &mut VmContext<'i, '_, '_>, expr_span: Span, suspend: S
                             if array.first().is_some_and(|v| v.is_array()) {
                                 // Vec<Vec<i64>>
                                 for (i, inner) in array.iter().enumerate() {
-                                    archipelago_received_slot_data_list(
+                                    archipelago_received_slot_data_list_of_ints(
                                         vm,
                                         format!("{}__{}", key, i),
                                         inner.as_array().unwrap()
@@ -811,14 +812,27 @@ fn step_internal<'i>(vm: &mut VmContext<'i, '_, '_>, expr_span: Span, suspend: S
                                     )?;
                                 }
                             } else {
-                                // Vec<i64>
-                                archipelago_received_slot_data_list(
-                                    vm,
-                                    key.clone(),
-                                    array.iter()
-                                        .map(|v| v.as_i64().unwrap())
-                                        .collect::<Vec<i64>>()
-                                )?;
+                                if array.first().is_some_and(|v| v.is_i64()) {
+                                    // Vec<i64>
+                                    log!("Received slot data list for key {}: {:?}", key, array);
+                                    archipelago_received_slot_data_list_of_ints(
+                                        vm,
+                                        key.clone(),
+                                        array.iter()
+                                            .map(|v| v.as_i64().unwrap())
+                                            .collect::<Vec<i64>>()
+                                    )?;
+                                } else {
+                                    // Vec<String>
+                                    // not necessary currently and also doesn't work quite yet
+                                    // archipelago_received_slot_data_list_of_strs(
+                                    //     vm,
+                                    //     key.clone(),
+                                    //     array.iter()
+                                    //         .map(|v| v.as_str().unwrap().to_string())
+                                    //         .collect::<Vec<String>>()
+                                    // )?;
+                                }
                             }
                         } else {
                             archipelago_received_slot_data(
@@ -847,6 +861,8 @@ fn step_internal<'i>(vm: &mut VmContext<'i, '_, '_>, expr_span: Span, suspend: S
                             player.name.clone()
                         )?;
                     }
+
+                    archipelago_setup_datastorage(vm)?;
                 },
                 Ok(ArchipelagoToRebo::ServerMessage(ServerMessage::ReceivedItems(received))) => {
                     log!("ReceivedItems message");
@@ -1441,9 +1457,10 @@ extern "rebo" {
     fn archipelago_got_grass();
     fn archipelago_checked_location(id: usize);
     fn archipelago_received_slot_data(name_of_options: String, value_of_options: String);
-    fn archipelago_received_slot_data_list(name_of_options: String, value_of_options: Vec<i64>);
+    fn archipelago_received_slot_data_list_of_ints(name_of_options: String, value_of_options: Vec<i64>);
     fn archipelago_init(gamemode: usize);
     fn archipelago_set_own_id(team: isize, slot: isize);
+    fn archipelago_setup_datastorage();
     fn archipelago_register_slot(index: isize, name: String, game: String, slot_type: usize, group_members: Vec<isize>);
     fn archipelago_register_player(team: isize, slot: isize, alias: String, name: String);
     fn archipelago_register_game_item(game_name: String, item_name: String, item_id: String);
