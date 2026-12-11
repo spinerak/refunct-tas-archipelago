@@ -1,3 +1,3 @@
 SET "RUST_BACKTRACE=full"
-.\refunct-tas.exe
+.\refunct-archipelago.exe
 pause
