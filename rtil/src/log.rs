@@ -26,7 +26,7 @@ macro_rules! log {
 
 pub static LOGFILE: Lazy<Mutex<File>> = Lazy::new(|| {
     let mut path = ::std::env::temp_dir();
-    path.push("refunct-tas.log");
+    path.push("refunct-archipelago.log");
     Mutex::new(OpenOptions::new()
     .create(true).write(true).truncate(true)
     .open(path).unwrap())

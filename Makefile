@@ -1,5 +1,5 @@
 BUILDDIR := build/linux/
-TOOL := build/linux/refunct-tas
+TOOL := build/linux/refunct-archipelago
 LIB := build/linux/librtil.so
 
 .PHONY: all
@@ -7,7 +7,7 @@ all: $(TOOL) $(LIB) scripts
 
 .PHONY: zip
 zip: all
-	cd build/ && cp -r linux practice-linux && zip -r practice-linux.zip practice-linux
+	cd build/ && cp -r linux archipelago-linux && zip -r archipelago-linux.zip archipelago-linux
 
 .PHONY: clippy
 clippy:
@@ -22,7 +22,7 @@ check:
 .PHONY: $(TOOL) # always execute cargo
 $(TOOL): $(BUILDDIR)
 	cd tool && cargo build
-	cp tool/target/debug/refunct-tas $(TOOL)
+	cp tool/target/debug/refunct-archipelago $(TOOL)
 
 .PHONY: $(LIB) # always execute cargo
 $(LIB): $(BUILDDIR)

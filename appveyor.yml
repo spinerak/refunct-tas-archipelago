@@ -13,9 +13,9 @@ test_script:
   - make.bat
 after_test:
   - cd build
-  - 7z a practice-windows.zip practice-windows
+  - 7z a archipelago-windows.zip archipelago-windows
 artifacts:
-  - path: build\practice-windows.zip
+  - path: build\archipelago-windows.zip
 deploy:
   provider: GitHub
   artifact: /.*\.zip/

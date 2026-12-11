@@ -39,5 +39,5 @@ jobs:
           omitPrereleaseDuringUpdate: true
           removeArtifacts: false
           replacesArtifacts: true
-          artifacts: "build/practice-linux.zip"
+          artifacts: "build/archipelago-linux.zip"
           token: ${{ secrets.GITHUB_TOKEN }}
