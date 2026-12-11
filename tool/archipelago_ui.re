@@ -1415,6 +1415,7 @@ fn get_status_text_lines() -> List<ColorfulText> {
                 ColorfulText { text: "✖ Swim", color: AP_COLOR_RED },
                 ColorfulText { text: "  ✔ Anything else\n", color: AP_COLOR_GREEN },
                 ColorfulText { text: f"\nScore: {ARCHIPELAGO_STATE.object_rando_score}", color: COLOR_WHITE },
+                ColorfulText { text: f"\nNext check: {ARCHIPELAGO_STATE.object_rando_next_check}", color: COLOR_WHITE },
                 ColorfulText { text: f"\nIn logic: {ARCHIPELAGO_STATE.object_rando_score_in_logic}", color: COLOR_WHITE },
             ),
 

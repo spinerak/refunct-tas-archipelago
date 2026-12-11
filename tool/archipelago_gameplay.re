@@ -194,8 +194,9 @@ struct ArchipelagoState {
     object_rando_triggered: List<int>,
     object_rando_score: int,
     object_rando_thresholds: List<int>,
-    object_rando_scores: List<int>,
+    object_rando_scores: Set<int>,
     object_rando_groups: List<List<int>>,
+    object_rando_next_check: string,
 
 
     last_platform_c: Option<int>,
@@ -410,8 +411,9 @@ fn fresh_archipelago_state() -> ArchipelagoState {
         object_rando_triggered: List::new(),
         object_rando_score: 0,
         object_rando_thresholds: List::new(),
-        object_rando_scores: List::new(),
+        object_rando_scores: Set::new(),
         object_rando_groups: List::new(),
+        object_rando_next_check: "?",
 
         last_platform_c: Option::None,
         last_platform_p: Option::None,
@@ -3273,6 +3275,7 @@ fn archipelago_checked_location(id: int){
         // no need to add to a list
         archipelago_collect_one_collected_extra_cube(id);
     }
+
     if id >= 11010000 && id < 11020000 {
         ARCHIPELAGO_STATE.object_rando_triggered.push(id);
         archipelago_object_rando_activate_stuff(List::of(id));
@@ -3521,6 +3524,17 @@ fn archipelago_checked_location(id: int){
         ARCHIPELAGO_STATE.progress_relocate_minigame_n = number_pressed;
         ARCHIPELAGO_STATE.progress_relocate_minigame = f"{number_pressed}/{relocate_locations.len()}";
     }
+    if id >= 10180000 && id < 10190000 {
+        if ARCHIPELAGO_STATE.object_rando_scores.contains(id - 10180000) {
+            ARCHIPELAGO_STATE.object_rando_scores.remove(id - 10180000);
+        }    
+        if ARCHIPELAGO_STATE.object_rando_scores.len() > 0 {
+            ARCHIPELAGO_STATE.object_rando_next_check = f"{ARCHIPELAGO_STATE.object_rando_scores.values().min().unwrap()}";
+        }else{
+            ARCHIPELAGO_STATE.object_rando_next_check = "-";
+            ARCHIPELAGO_STATE.object_rando_done = true;
+        }
+    }
 
 }
 
@@ -3624,11 +3638,15 @@ fn archipelago_send_check(id: int){
     archipelago_checked_location(id);
 }
 fn archipelago_send_check_OR(id: int){
-    if ARCHIPELAGO_STATE.object_rando_score >= ARCHIPELAGO_STATE.object_rando_scores.get(ARCHIPELAGO_STATE.object_rando_scores.len()-1).unwrap() {
-        ARCHIPELAGO_STATE.object_rando_done = true;
-    }
     if ARCHIPELAGO_STATE.object_rando_scores.contains(id - 10180000) {
         archipelago_send_check(id);
+        ARCHIPELAGO_STATE.object_rando_scores.remove(id - 10180000);
+    }
+    if ARCHIPELAGO_STATE.object_rando_scores.len() > 0 {
+        ARCHIPELAGO_STATE.object_rando_next_check = f"{ARCHIPELAGO_STATE.object_rando_scores.values().min().unwrap()}";
+    }else{
+        ARCHIPELAGO_STATE.object_rando_next_check = "-";
+        ARCHIPELAGO_STATE.object_rando_done = true;
     }
 }
 
@@ -3863,7 +3881,10 @@ fn archipelago_received_slot_data_list_of_ints(key: string, value: List<int>){
         ARCHIPELAGO_STATE.object_rando_thresholds = value;
     }
     if key == "object_rando_scores" {
-        ARCHIPELAGO_STATE.object_rando_scores = value;
+        ARCHIPELAGO_STATE.object_rando_scores = Set::new();
+        for score in value {
+            ARCHIPELAGO_STATE.object_rando_scores.insert(score);
+        }
     }
     if key.starts_with("object_rando_groups") {
         ARCHIPELAGO_STATE.object_rando_groups.push(value);
