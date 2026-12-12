@@ -41,10 +41,10 @@ Maybe [this](https://github.com/spinerak/refunct-tas-archipelago/blob/master/AP_
   - Find the log file at `Users\user\AppData\Local\Temp\refunct-archipelago.log` (previously called `refunct-tas.log`, note that the log file may not exist).
 - **`debug.bat` says `"failed to fill whole buffer"`**
   - Do you have Spybot system tray? That program might interfere with Refunct.
-- **Log file ends with `Got code`**
+- **Log file ends with `Got code` or `Getting thread handles`**
   - You might have older graphics drivers.
-  - Right-click the game on steam and add this as launch option: `cmd /C "set WGPU_BACKEND=gles&& %command%"`
-  - Or you could try to update your graphics driver (this helped many times).
+  - You could try to update your graphics driver (this helped many times).
+  - Or: right-click the game on steam and add this as launch option: `cmd /C "set WGPU_BACKEND=gles&& %command%"`
 - **`debug.bat` says `An established connection was aborted` and the log file says `TcpError`.**
   - You might have older graphics drivers, please update them.
 - **`debug.bat` says `ParseIntError { kind: InvalidDigit }`**
@@ -67,6 +67,7 @@ Maybe [this](https://github.com/spinerak/refunct-tas-archipelago/blob/master/AP_
 
 ## Troubleshooting - crashes while connected to AP
 - If the game randomly crashes while playing, and the log doesn't say anything...
+  - **NEW** We are aware of issues when playing on 4K resolution. If possible play on a lower resolution for now...
   - Using an external hard drive? Please try to put both Refunct installation and the mod on your (default) C drive.
   - Above doesn't work? A wild guess is you could add this to Steam launch arguments: `cmd /V /C "set WGPU_BACKEND=gles&& %command%"`
     
