@@ -197,6 +197,7 @@ struct ArchipelagoState {
     object_rando_scores: Set<int>,
     object_rando_groups: List<List<int>>,
     object_rando_next_check: string,
+    object_rando_max: int,
 
 
     last_platform_c: Option<int>,
@@ -414,6 +415,7 @@ fn fresh_archipelago_state() -> ArchipelagoState {
         object_rando_scores: Set::new(),
         object_rando_groups: List::new(),
         object_rando_next_check: "?",
+        object_rando_max: 0,
 
         last_platform_c: Option::None,
         last_platform_p: Option::None,
@@ -1628,8 +1630,8 @@ fn archipelago_received_item(index: int, item_id: int, starting_index: int) {
     }
     if item_id == 9999850 {
         ARCHIPELAGO_STATE.object_rando_number_of_unlocks += 1;
-        if ARCHIPELAGO_STATE.object_rando_number_of_unlocks-1 >= ARCHIPELAGO_STATE.object_rando_thresholds.len() {
-            ARCHIPELAGO_STATE.object_rando_score_in_logic = ARCHIPELAGO_STATE.object_rando_thresholds.get(ARCHIPELAGO_STATE.object_rando_thresholds.len()-1).unwrap();
+        if ARCHIPELAGO_STATE.object_rando_number_of_unlocks - 1 >= ARCHIPELAGO_STATE.object_rando_thresholds.len() {
+            ARCHIPELAGO_STATE.object_rando_score_in_logic = ARCHIPELAGO_STATE.object_rando_max;
         } else {
             ARCHIPELAGO_STATE.object_rando_score_in_logic = ARCHIPELAGO_STATE.object_rando_thresholds.get(ARCHIPELAGO_STATE.object_rando_number_of_unlocks-1).unwrap();
         }
@@ -3638,6 +3640,14 @@ fn archipelago_send_check(id: int){
     archipelago_checked_location(id);
 }
 fn archipelago_send_check_OR(id: int){
+    if ARCHIPELAGO_STATE.gamemode == 22 && id == 10180340 {
+        let loc = Location { x: 2625., y: -2250., z: 1357. };
+        Tas::set_location(loc);
+        ARCHIPELAGO_STATE.has_goaled = true;
+        Tas::set_screen_percentage(SETTINGS.screen_percentage, SETTINGS.screen_percentage);
+        Tas::set_camera(0,0);
+        Tas::trigger_goal_animation();
+    }
     if ARCHIPELAGO_STATE.object_rando_scores.contains(id - 10180000) {
         archipelago_send_check(id);
         ARCHIPELAGO_STATE.object_rando_scores.remove(id - 10180000);
@@ -3873,6 +3883,9 @@ fn archipelago_received_slot_data(key: string, value: string){
     }
     if key == "relocate_minigame_seed" {
         ARCHIPELAGO_STATE.relocate_seed = value.parse_float().unwrap();
+    }
+    if key == "object_rando_max" {
+        ARCHIPELAGO_STATE.object_rando_max = value.parse_int().unwrap();
     }
 }
 
