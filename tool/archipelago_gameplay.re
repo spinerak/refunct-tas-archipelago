@@ -3861,27 +3861,6 @@ fn archipelago_received_slot_data(key: string, value: string){
         }
     }
 
-    if key == "seeker_platforms" {
-        ARCHIPELAGO_STATE.seeker_platforms = List::new();
-        for p in value.slice(1, -1).split(",") {
-            ARCHIPELAGO_STATE.seeker_platforms.push(p.parse_int().unwrap());
-        }
-    }
-
-    if key == "og_randomizer_order" {
-        ARCHIPELAGO_STATE.og_randomizer_order = List::new();
-        for p in value.slice(1, -1).split(",") {
-            ARCHIPELAGO_STATE.og_randomizer_order.push(p.parse_int().unwrap());
-        }
-    }
-
-    if key == "rando_mountain_order" {
-        ARCHIPELAGO_STATE.rando_mountain_order = List::new();
-        for p in value.slice(1, -1).split(",") {
-            ARCHIPELAGO_STATE.rando_mountain_order.push(p.parse_int().unwrap());
-        }
-    }
-
     if key == "death_link" && value == "1" {
         Tas::set_death_link(true);
     }
@@ -3922,6 +3901,15 @@ fn archipelago_received_slot_data_list_of_ints(key: string, value: List<int>){
     }
     if key.starts_with("object_rando_groups") {
         ARCHIPELAGO_STATE.object_rando_groups.push(value);
+    }
+    if key == "seeker_platforms" {
+        ARCHIPELAGO_STATE.seeker_platforms = value;
+    }
+    if key == "og_randomizer_order" {
+        ARCHIPELAGO_STATE.og_randomizer_order = value;
+    }
+    if key == "rando_mountain_order" {
+        ARCHIPELAGO_STATE.rando_mountain_order = value;
     }
 }
 
