@@ -118,7 +118,8 @@ pub fn create_config(rebo_stream_tx: Sender<ReboToStream>) -> ReboConfig {
         .add_function(destroy_platform_rebo)
         .add_function(destroy_spawners)
         .add_function(disable_collision_randomly)
-        .add_function(hide_all_vanilla_platforms)
+        .add_function(hide_all_objects)
+        .add_function(dehide_objects)
         .add_function(set_platform_collision)
 
         .add_function(spawn_cube_rebo)
@@ -158,6 +159,7 @@ pub fn create_config(rebo_stream_tx: Sender<ReboToStream>) -> ReboConfig {
         .add_function(archipelago_ds_set_notify)
         .add_function(archipelago_ds_set_add)
         .add_function(archipelago_ds_set_max)
+        .add_function(archipelago_ds_push)
         .add_function(get_level)
         .add_function(set_level_rebo)
         .add_function(trigger_element)
@@ -289,11 +291,13 @@ pub fn create_config(rebo_stream_tx: Sender<ReboToStream>) -> ReboConfig {
         .add_required_rebo_function(archipelago_got_grass)
         .add_required_rebo_function(archipelago_checked_location)
         .add_required_rebo_function(archipelago_received_slot_data)
+        .add_required_rebo_function(archipelago_received_slot_data_list_of_ints)
         .add_required_rebo_function(archipelago_register_slot)
         .add_required_rebo_function(archipelago_register_player)
         .add_required_rebo_function(archipelago_register_game_item)
         .add_required_rebo_function(archipelago_register_game_location)
         .add_required_rebo_function(archipelago_retrieved)
+        .add_required_rebo_function(archipelago_retrieved_list)
         .add_required_rebo_function(archipelago_print_json_message)
         .add_required_rebo_function(archipelago_received_death)
         .add_required_rebo_function(archipelago_received_bounce)
@@ -301,6 +305,7 @@ pub fn create_config(rebo_stream_tx: Sender<ReboToStream>) -> ReboConfig {
         .add_required_rebo_function(block_brawl_tick)
         .add_required_rebo_function(archipelago_init)
         .add_required_rebo_function(archipelago_set_own_id)
+        .add_required_rebo_function(archipelago_setup_datastorage)
         .add_required_rebo_function(ap_log_error)
         .add_required_rebo_function(on_level_state_change)
         .add_required_rebo_function(on_resolution_change)
@@ -791,10 +796,51 @@ fn step_internal<'i>(vm: &mut VmContext<'i, '_, '_>, expr_span: Span, suspend: S
                     }
 
                     for (key, value) in info.slot_data.as_object().unwrap() {
-                        archipelago_received_slot_data(vm,
-                            key.clone(),
-                            value.clone().to_string()
-                        )?;
+                        if value.is_array() {
+                            let array = value.as_array().unwrap();
+
+                            if array.first().is_some_and(|v| v.is_array()) {
+                                // Vec<Vec<i64>>
+                                for (i, inner) in array.iter().enumerate() {
+                                    archipelago_received_slot_data_list_of_ints(
+                                        vm,
+                                        format!("{}__{}", key, i),
+                                        inner.as_array().unwrap()
+                                            .iter()
+                                            .map(|v| v.as_i64().unwrap())
+                                            .collect::<Vec<i64>>()
+                                    )?;
+                                }
+                            } else {
+                                if array.first().is_some_and(|v| v.is_i64()) {
+                                    // Vec<i64>
+                                    log!("Received slot data list for key {}: {:?}", key, array);
+                                    archipelago_received_slot_data_list_of_ints(
+                                        vm,
+                                        key.clone(),
+                                        array.iter()
+                                            .map(|v| v.as_i64().unwrap())
+                                            .collect::<Vec<i64>>()
+                                    )?;
+                                } else {
+                                    // Vec<String>
+                                    // not necessary currently and also doesn't work quite yet
+                                    // archipelago_received_slot_data_list_of_strs(
+                                    //     vm,
+                                    //     key.clone(),
+                                    //     array.iter()
+                                    //         .map(|v| v.as_str().unwrap().to_string())
+                                    //         .collect::<Vec<String>>()
+                                    // )?;
+                                }
+                            }
+                        } else {
+                            archipelago_received_slot_data(
+                                vm,
+                                key.clone(),
+                                value.clone().to_string()
+                            )?;
+                        }
                     }
 
                     for (key, value) in info.slot_info {
@@ -815,6 +861,8 @@ fn step_internal<'i>(vm: &mut VmContext<'i, '_, '_>, expr_span: Span, suspend: S
                             player.name.clone()
                         )?;
                     }
+
+                    archipelago_setup_datastorage(vm)?;
                 },
                 Ok(ArchipelagoToRebo::ServerMessage(ServerMessage::ReceivedItems(received))) => {
                     log!("ReceivedItems message");
@@ -978,9 +1026,16 @@ fn step_internal<'i>(vm: &mut VmContext<'i, '_, '_>, expr_span: Span, suspend: S
                         if value.is_null() {
                             continue;
                         }
-                        match serde_json::to_string(value) {
-                            Ok(s) => archipelago_retrieved(vm, key.clone(), s)?,
-                            Err(e) => log!("Failed to serialize archipelago key {} value: {}", key, e),
+                        if value.is_array() {
+                            match serde_json::from_value(value.clone()) {
+                                Ok(list) => archipelago_retrieved_list(vm, key.clone(), list)?,
+                                Err(e) => log!("Failed to deserialize archipelago key {} list: {}", key, e),
+                            }
+                        } else {
+                            match serde_json::to_string(value) {
+                                Ok(s) => archipelago_retrieved(vm, key.clone(), s)?,
+                                Err(e) => log!("Failed to serialize archipelago key {} value: {}", key, e),
+                            }
                         }
                     }
                 },
@@ -991,7 +1046,14 @@ fn step_internal<'i>(vm: &mut VmContext<'i, '_, '_>, expr_span: Span, suspend: S
                     log!("{}", msg);
                     let key = reply.key;
                     let value = reply.value;
-                    archipelago_retrieved(vm, key.clone(), value.to_string())?;
+                    if value.is_array() {
+                        match serde_json::from_value(value.clone()) {
+                            Ok(list) => archipelago_retrieved_list(vm, key.clone(), list)?,
+                            Err(e) => log!("Failed to deserialize archipelago key {} list: {}", key, e),
+                        }
+                    } else {
+                        archipelago_retrieved(vm, key.clone(), value.to_string())?;
+                    }
                 },
             }
         }
@@ -1395,14 +1457,17 @@ extern "rebo" {
     fn archipelago_got_grass();
     fn archipelago_checked_location(id: usize);
     fn archipelago_received_slot_data(name_of_options: String, value_of_options: String);
+    fn archipelago_received_slot_data_list_of_ints(name_of_options: String, value_of_options: Vec<i64>);
     fn archipelago_init(gamemode: usize);
     fn archipelago_set_own_id(team: isize, slot: isize);
+    fn archipelago_setup_datastorage();
     fn archipelago_register_slot(index: isize, name: String, game: String, slot_type: usize, group_members: Vec<isize>);
     fn archipelago_register_player(team: isize, slot: isize, alias: String, name: String);
     fn archipelago_register_game_item(game_name: String, item_name: String, item_id: String);
     fn archipelago_register_game_location(game_name: String, location_name: String, location_id: String);
     fn archipelago_print_json_message(json_message: ReboPrintJSONMessage);
     fn archipelago_retrieved(key: String, value: String);
+    fn archipelago_retrieved_list(key: String, value: Vec<i64>);
     fn archipelago_received_death(source: String, cause: String);
     fn archipelago_received_bounce(slot: i64, playername: String, timenow: i64, milliseconds: i64, xs: Vec<i64>, ys: Vec<i64>, zs: Vec<i64>);
     fn archipelago_tick(time: u64);
@@ -2410,16 +2475,103 @@ fn disable_collision_randomly(id1: i32, id2: i32) {
     }).unwrap_or_else(|e| log!("Could not disable collision for platform {:?}: {}", random_id, e));
 }
 
-#[rebo::function("Tas::hide_all_vanilla_platforms")]
-fn hide_all_vanilla_platforms() {
+#[rebo::function("Tas::hide_all_objects")]
+fn hide_all_objects(hide: bool, unl1: bool, unl2: bool, unl3: bool, unl4: bool, unl5: bool, unl6: bool) {
     UeScope::with(|scope| {
         LEVELS.lock().unwrap().iter().for_each(|level| {
-            level.platforms.iter().for_each(|platform| {
-                let platform = scope.get(platform);
-                platform.set_collision(false);
-                platform.set_hidden(true);
-            });
+            if unl1 {
+                level.platforms.iter().for_each(|platform| {
+                    let platform = scope.get(platform);
+                    platform.set_collision(!hide);
+                    platform.set_hidden(hide);
+                });
+            }
+            if unl2 {
+                level.buttons.iter().for_each(|platform| {
+                    let platform = scope.get(platform);
+                    platform.set_collision(!hide);
+                    platform.set_hidden(hide);
+                });
+            }
+            if unl3 {
+                level.springpads.iter().for_each(|platform| {
+                    let platform = scope.get(platform);
+                    platform.set_collision(!hide);
+                    platform.set_hidden(hide);
+                });
+            }
+            if unl4 {
+                level.lifts.iter().for_each(|platform| {
+                    let platform = scope.get(platform);
+                    platform.set_collision(!hide);
+                    platform.set_hidden(hide);
+                });
+            }
+            if unl5 {
+                level.pipes.iter().for_each(|platform| {
+                    let platform = scope.get(platform);
+                    platform.set_collision(!hide);
+                    platform.set_hidden(hide);
+                });
+            }
+            if unl6 {
+                level.cubes.iter().for_each(|platform| {
+                    let platform = scope.get(platform);
+                    platform.set_collision(!hide);
+                    platform.set_hidden(hide);
+                });
+            }
         });
+    });
+}
+
+#[rebo::function("Tas::dehide_objects")]
+fn dehide_objects(objects: Vec<ElementIndex>) {
+    UeScope::with(|scope| {
+        let levels = LEVELS.lock().unwrap();
+
+        for object in objects {
+            let Some(level) = levels.get(object.cluster_index) else {
+                continue;
+            };
+
+            macro_rules! dehide {
+                ($list:expr) => {
+                    if let Some(element) = $list.get(object.element_index) {
+                        let element = scope.get(element);
+                        element.set_collision(true);
+                        element.set_hidden(false);
+                    }
+                };
+            }
+
+            match object.element_type {
+                ElementType::Platform => dehide!(level.platforms),
+                ElementType::Cube => dehide!(level.cubes),
+                ElementType::Button => dehide!(level.buttons),
+                ElementType::Lift => dehide!(level.lifts),
+                ElementType::Pipe => dehide!(level.pipes),
+                ElementType::Springpad => dehide!(level.springpads),
+            }
+        }
+    });
+}
+
+
+#[rebo::function("Tas::spawn_vanilla_platform")]
+fn spawn_vanilla_platform(cluster_to_find: usize, platform_to_find: usize) {
+    UeScope::with(|scope| {
+        let levels = LEVELS.lock().unwrap();
+        assert_eq!(ORIGINAL_MAP.clusters.len(), levels.len());
+        for (cluster_index, (level, cluster)) in levels.iter().zip(&ORIGINAL_MAP.clusters).enumerate() {
+            level.platforms.iter().zip(&cluster.platforms).enumerate().for_each(|(element_index, _)| {
+                if cluster_index == cluster_to_find-1 && element_index == platform_to_find-1 {
+                    let platform = scope.get(&level.platforms[element_index]);
+                    platform.set_collision(true);
+                    platform.set_hidden(false);
+                }
+            });
+        }
     });
 }
 
@@ -3324,6 +3476,22 @@ fn archipelago_ds_set_max(
         vec![DataStorageOperation::Max(value)],
     ) {
         log!("archipelago_ds_set_max failed: {}", e);
+    }
+}
+#[rebo::function("Tas::archipelago_ds_push")]
+fn archipelago_ds_push(
+    key: String,
+    default: Vec<i64>,
+    push_value: i64
+) {
+    // make a serde list with push_value in it, so just a list with only push_value
+    let push_list = vec![serde_json::to_value(push_value).unwrap()];
+    if let Err(e) = archipelago_ds_set(
+        key,
+        &default,
+        vec![DataStorageOperation::Add(serde_json::Value::Array(push_list))],
+    ) {
+        log!("archipelago_ds_push failed: {}", e);
     }
 }
 #[rebo::function("Tas::archipelago_ds_get")]

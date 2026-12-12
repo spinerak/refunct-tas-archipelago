@@ -16,11 +16,11 @@ Maybe [this](https://github.com/spinerak/refunct-tas-archipelago/blob/master/AP_
 
 ## Here's how to play Refunct in Archipelago.
 - You need to own the original game Refunct (via Steam).
-- Download the `practice-windows.zip` or `practice-linux.zip` from the [release](https://github.com/spinerak/refunct-tas-archipelago/releases/latest). Unzip the contents into any folder.
-- **\[Linux only]** Change the launch command for Refunct in Steam to `LD_PRELOAD="/path/to/practice-linux/librtil.so" %command%` (replace `/path/to/practice-linux` with the path to the unpacked `practice-linux` folder)
+- Download the `archipelago-windows.zip` or `archipelago-linux.zip` from the [release](https://github.com/spinerak/refunct-tas-archipelago/releases/latest). Unzip the contents into any folder. (these were previously called `practice-windows` and `practice-linux`)
+- **\[Linux only]** Change the launch command for Refunct in Steam to `LD_PRELOAD="/path/to/archipelago-linux/librtil.so" %command%` (replace `/path/to/archipelago-linux` with the path to the unpacked `archipelago-linux` folder)
 - Do the usual [Archipelago custom games things](https://archipelago.gg/tutorial/Archipelago/setup_en#playing-with-custom-worlds): get your yaml and apworld from the [release](https://github.com/spinerak/refunct-tas-archipelago/releases/latest), generate and host.
 - Open Refunct.
-- Once it's loaded, double-click `refunct-tas.exe` on Windows or `refunct-tas` on Linux (note: it may crash, just try again a couple of times, or check troubleshooting at the very bottom).
+- Once it's loaded, double-click `refunct-archipelago.exe` on Windows or `refunct-archipelago` on Linux (note: it may crash, just try again a couple of times, or check troubleshooting at the very bottom) (files were previously called `refunct-tas`).
 - After a short lag, you'll see "Press 'm' to open the menu" top-left. 
 - There should be some more info on your screen that is good to read. Press 'm' to open the menu.
 - Navigate to `Connect` and enter the login info. Example `archipelago.gg`  `38281`  `PlayerName` (you might have to put your name in notepad, copy it and then CTRL-V into the game if you have special characters)
@@ -38,7 +38,7 @@ Maybe [this](https://github.com/spinerak/refunct-tas-archipelago/blob/master/AP_
 ### Advanced - General
 - There are two ways to learn more about the error.
   - Run `debug.bat` (after opening Refunct) and it'll print an error (Windows only).
-  - Find the log file at `Users\user\AppData\Local\Temp\refunct-tas.log` (note that the log file may not exist).
+  - Find the log file at `Users\user\AppData\Local\Temp\refunct-archipelago.log` (previously called `refunct-tas.log`, note that the log file may not exist).
 - **`debug.bat` says `"failed to fill whole buffer"`**
   - Do you have Spybot system tray? That program might interfere with Refunct.
 - **Log file ends with `Got code` or `Getting thread handles`**
@@ -54,7 +54,7 @@ Maybe [this](https://github.com/spinerak/refunct-tas-archipelago/blob/master/AP_
   - If it says you don't have permission, run cmd as admin (type cmd in search, right click run, as administrator). If it says the process can only be force-crashed, add `/f` add the end of the taskkill command.
   - Now try to run the mod again.
   - If it only shows one process, perhaps Windows doesn't trust the process, you can run this line in powershell: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`
-### Advance - Linux
+### Advanced - Linux
 - **IO error: no native root CA certificates found** 
   - not the nicest fix, but you can adde SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt to launch options
 - **On Steam Deck: `debug.bat` says `CantConnectToRtil`.**
@@ -63,7 +63,7 @@ Maybe [this](https://github.com/spinerak/refunct-tas-archipelago/blob/master/AP_
   - Make sure that you configured `LD_PRELOAD` correctly.
 - **Vanilla doesn't launch either**, and the logs contain "Fatal glibc error: malloc.c:2371 (sysmalloc): assertion failed"
   - Possible workaround: install a malloc replacement library, such as `apt install libmimalloc3`, and add it to the launch options:
-    `LD_PRELOAD="/usr/lib/x86_64-linux-gnu/libmimalloc.so.3.2:/path/to/practice-linux/librtil.so" %command%`
+    `LD_PRELOAD="/usr/lib/x86_64-linux-gnu/libmimalloc.so.3.2:/path/to/archipelago-linux/librtil.so" %command%`
 
 ## Troubleshooting - crashes while connected to AP
 - If the game randomly crashes while playing, and the log doesn't say anything...

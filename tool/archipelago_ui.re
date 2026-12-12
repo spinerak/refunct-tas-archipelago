@@ -701,6 +701,10 @@ fn get_minigames_with_checks() -> List<string> {
         minigames.push("Relocate");
     }
 
+    if ARCHIPELAGO_STATE.object_rando_score < ARCHIPELAGO_STATE.object_rando_score_in_logic {
+        minigames.push("Object Rando");
+    }
+
     minigames
 }
 
@@ -1160,29 +1164,40 @@ fn create_archipelago_gamemodes_menu() -> Ui {
             leave_ui();
         },
     }, ARCHIPELAGO_STATE.unlock_relocate_minigame);
+    
+    make_gamemode_button(UiButton {
+        label: Text { text: {
+            if ARCHIPELAGO_STATE.object_rando_number_of_unlocks > 0 {
+                "Object Rando"
+            } else {
+                "Object Rando (locked)"
+            }
+        } },
+        onclick: fn(label: Text) {
+            if !ARCHIPELAGO_STATE.object_rando_number_of_unlocks > 0 {
+                // log("Object Rando gamemode is locked!");
+                return;
+            }
+            // log("Set gamemode to Object Rando");
+            archipelago_init(22);
+            leave_ui();
+        },
+    }, ARCHIPELAGO_STATE.object_rando_number_of_unlocks > 0);
 
 
     let elems = List::of(
         UiElement::ColorButton(UiColorButton {
             label: Text { text: {
-                if ARCHIPELAGO_STATE.just_clique {
-                    "Move rando (locked)"
-                } else {
-                    "Move rando (main)"
-                }
+                "Move rando (main)"
             } },
             onclick: fn(label: Text) {
-                if ARCHIPELAGO_STATE.just_clique {
-                    // log("Move rando gamemode is locked!");
-                    return;
-                }
                 // log("Set gamemode to main game");
                 archipelago_init(0);
                 leave_ui();
             },
             color_default: AP_COLOR_REFUNCT,
             color_selected: AP_COLOR_CYAN,
-        })
+        }),
     );
     elems.extend(unlocked_checks);
     elems.extend(unlocked);
@@ -1395,6 +1410,16 @@ fn get_status_text_lines() -> List<ColorfulText> {
                 ColorfulText { text: "Press T to submit..\n", color: AP_COLOR_CYAN },
                 ColorfulText { text: f"\nProgress: {ARCHIPELAGO_STATE.progress_relocate_minigame}", color: COLOR_WHITE },
             ),
+            22 => List::of(
+                ColorfulText { text: "Archipelago - Object Rando\n", color: COLOR_WHITE },
+                ColorfulText { text: "Touch all platforms & cubes!\n", color: AP_COLOR_CYAN },
+                ColorfulText { text: "Platform = 1pt  Cube = 5pts\n", color: AP_COLOR_CYAN },
+                ColorfulText { text: "✖ Swim", color: AP_COLOR_RED },
+                ColorfulText { text: "  ✔ Anything else\n", color: AP_COLOR_GREEN },
+                ColorfulText { text: f"\nScore: {ARCHIPELAGO_STATE.object_rando_score}", color: COLOR_WHITE },
+                ColorfulText { text: f"\nNext check: {ARCHIPELAGO_STATE.object_rando_next_check}", color: COLOR_WHITE },
+                ColorfulText { text: f"\nIn logic: {ARCHIPELAGO_STATE.object_rando_score_in_logic}", color: COLOR_WHITE },
+            ),
 
             _ => List::of(
                 ColorfulText { text: "Archipelago\n", color: COLOR_WHITE },
@@ -1403,7 +1428,7 @@ fn get_status_text_lines() -> List<ColorfulText> {
         }
     });
 
-    let warplist = List::of(5,6,7,8,10,14,19,20);
+    let warplist = List::of(5,6,7,8,10,14,19,20,22);
     if warplist.contains(ARCHIPELAGO_STATE.gamemode) {
         if ARCHIPELAGO_STATE.r_count > 0 {
             let tttt = f"\n[{ARCHIPELAGO_STATE.r_count}/10]: warp to start";
@@ -1417,13 +1442,12 @@ fn get_status_text_lines() -> List<ColorfulText> {
     if ARCHIPELAGO_STATE.gamemode == 0 {
         txt = "\n\nMinigames with checks:";
     }
-    if !ARCHIPELAGO_STATE.just_clique {
-        if (ARCHIPELAGO_STATE.gamemode != 0 || ARCHIPELAGO_STATE.started == 0) && ARCHIPELAGO_STATE.grass >= 0 {
-            lines.push(ColorfulText {
-                text:  f"\n\n[Grass {ARCHIPELAGO_STATE.grass}/{ARCHIPELAGO_STATE.required_grass}] ",
-                color: if ARCHIPELAGO_STATE.grass >= ARCHIPELAGO_STATE.required_grass { AP_COLOR_GREEN } else { AP_COLOR_CYAN }
-            });
-        }
+    
+    if (ARCHIPELAGO_STATE.gamemode != 0 || ARCHIPELAGO_STATE.started == 0) && ARCHIPELAGO_STATE.grass >= 0 {
+        lines.push(ColorfulText {
+            text:  f"\n\n[Grass {ARCHIPELAGO_STATE.grass}/{ARCHIPELAGO_STATE.required_grass}] ",
+            color: if ARCHIPELAGO_STATE.grass >= ARCHIPELAGO_STATE.required_grass { AP_COLOR_GREEN } else { AP_COLOR_CYAN }
+        });
     }
     lines.extend(create_list_of_minigames_with_checks(txt));
     
