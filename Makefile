@@ -22,7 +22,7 @@ check:
 .PHONY: $(TOOL) # always execute cargo
 $(TOOL): $(BUILDDIR)
 	cd tool && cargo build
-	cp tool/target/debug/refunct-tas $(TOOL)
+	cp tool/target/debug/refunct-archipelago $(TOOL)
 
 .PHONY: $(LIB) # always execute cargo
 $(LIB): $(BUILDDIR)
