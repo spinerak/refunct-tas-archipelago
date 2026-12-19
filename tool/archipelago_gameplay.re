@@ -204,6 +204,18 @@ struct ArchipelagoState {
     object_rando_next_check: string,
     object_rando_max: int,
 
+    
+    unlock_memory_of_a_bird_minigame: bool,
+    done_memory_of_a_bird_minigame: bool,
+    score_memory_of_a_bird_minigame: int,
+    progress_memory_of_a_bird_minigame: string,
+    memory_of_a_bird_started: int,
+    possible_memory_of_a_bird_buttons: List<int>,
+    memory_of_a_bird_activated_buttons: Set<int>,
+    memory_of_a_bird_pressed_buttons: Set<int>,
+    memory_of_a_bird_mode: int,
+    memory_of_a_bird_number_buttons: int,
+
 
     last_platform_c: Option<int>,
     last_platform_p: Option<int>,
@@ -427,10 +439,21 @@ fn fresh_archipelago_state() -> ArchipelagoState {
         object_rando_next_check: "?",
         object_rando_max: 0,
 
+        unlock_memory_of_a_bird_minigame: false,
+        done_memory_of_a_bird_minigame: false,
+        score_memory_of_a_bird_minigame: 0,
+        progress_memory_of_a_bird_minigame: "0/3",
+        memory_of_a_bird_started: 0,
+        possible_memory_of_a_bird_buttons: List::of(11,21,31,41,51,61,71,72,81,91,101,102,111,121,131,141,151,161,171,181,182,191,201,211,221,231,241,251,261,262,263,271,281,282,291,301,311),
+        memory_of_a_bird_activated_buttons: Set::new(),
+        memory_of_a_bird_pressed_buttons: Set::new(),
+        memory_of_a_bird_mode: 0,
+        memory_of_a_bird_number_buttons: 3,
+
         last_platform_c: Option::None,
         last_platform_p: Option::None,
         checked_locations: List::new(),
-        mod_version: "2.0.0",
+        mod_version: "2.1.0",
         apworld_version: "",
 
         triggering_clusters: List::new(),
@@ -945,6 +968,41 @@ static mut ARCHIPELAGO_COMPONENT = Component {
         if ARCHIPELAGO_STATE.gamemode == 20 {
             if index.element_type == ElementType::Button {
                 archipelago_send_check(10160000 + (index.cluster_index + 1) * 100 + index.element_index + 1);
+            }
+        }
+        if ARCHIPELAGO_STATE.gamemode == 23 {
+            if index.element_type == ElementType::Button {
+                let num = (index.cluster_index + 1) * 10 + index.element_index + 1;
+                if !ARCHIPELAGO_STATE.memory_of_a_bird_pressed_buttons.contains(num) {
+                    if ARCHIPELAGO_STATE.memory_of_a_bird_activated_buttons.contains(num) {
+                        ARCHIPELAGO_STATE.score_memory_of_a_bird_minigame += 1;
+                        ARCHIPELAGO_STATE.memory_of_a_bird_activated_buttons.remove(num);
+                        ARCHIPELAGO_STATE.memory_of_a_bird_pressed_buttons.insert(num);
+                        if ARCHIPELAGO_STATE.score_memory_of_a_bird_minigame > 0 {
+                            archipelago_send_check(10190000 + ARCHIPELAGO_STATE.score_memory_of_a_bird_minigame);
+                        }
+                        if ARCHIPELAGO_STATE.score_memory_of_a_bird_minigame == 3 {
+                            ARCHIPELAGO_STATE.done_memory_of_a_bird_minigame = true;
+                        }
+                    } else {
+                        ARCHIPELAGO_STATE.score_memory_of_a_bird_minigame -= 20;
+                    }
+                }
+            }
+            if index.element_type == ElementType::Platform && ARCHIPELAGO_STATE.started == 2 && ARCHIPELAGO_STATE.memory_of_a_bird_started == 0 {
+                for id in ARCHIPELAGO_STATE.possible_memory_of_a_bird_buttons {
+                    if ARCHIPELAGO_STATE.memory_of_a_bird_activated_buttons.contains(id) {
+                        Tas::enable_button(id / 10 - 1, (id % 10) - 1, Color { red: 1., green: 0., blue: 0., alpha: 1. });
+                    }
+                }
+                Tas::trigger_goal_animation();
+                ARCHIPELAGO_STATE.memory_of_a_bird_started = 1;
+            } else if index.element_type == ElementType::Platform && ARCHIPELAGO_STATE.started == 2 && ARCHIPELAGO_STATE.memory_of_a_bird_started == 1 {
+                ARCHIPELAGO_STATE.memory_of_a_bird_started = 2;
+                for id in ARCHIPELAGO_STATE.possible_memory_of_a_bird_buttons {
+                    Tas::enable_button(id / 10 - 1, (id % 10) - 1, Color { red: 1., green: 0., blue: 0., alpha: 1. });
+                }
+                Tas::set_goal_animation_should_play(false);
             }
         }
     },
@@ -1647,6 +1705,10 @@ fn archipelago_received_item(index: int, item_id: int, starting_index: int) {
             dehide_objects();
         }
     }
+    if item_id == 9999840 {  // Memory of a Bird Minigame
+        ARCHIPELAGO_STATE.unlock_memory_of_a_bird_minigame = true;
+        return;
+    }
 
     ARCHIPELAGO_STATE.received_items.push(item_id);
     if ARCHIPELAGO_STATE.started < 2 {
@@ -1869,7 +1931,7 @@ fn archipelago_init(gamemode: int){
     ARCHIPELAGO_STATE.gamemode = gamemode;
     ARCHIPELAGO_STATE.triggering_clusters.clear();
 
-    if gamemode == 2 || gamemode == 11 || gamemode == 21 || gamemode == 22 {
+    if gamemode == 2 || gamemode == 11 || gamemode == 21 || gamemode == 22  || gamemode == 23 {
         Tas::set_level(30);
     }
 
@@ -1976,6 +2038,9 @@ fn archipelago_start(){
     }
     if ARCHIPELAGO_STATE.gamemode == 22 {
         archipelago_object_rando_start();
+    }
+    if ARCHIPELAGO_STATE.gamemode == 23 {
+        archipelago_memory_of_a_bird_start();
     }
 
     let mut i = 0;
@@ -2306,6 +2371,28 @@ fn archipelago_og_randomizer_start(){
     Tas::abilities_set_pipes(true);
     Tas::abilities_set_lifts(true);
     collect_all_vanilla_cubes();
+}
+
+fn archipelago_memory_of_a_bird_start(){
+    Tas::set_goal_animation_should_play(true);
+    Tas::abilities_set_swim(true);
+    Tas::abilities_set_wall_jump(2, false);
+    Tas::abilities_set_ledge_grab(true);
+    Tas::abilities_set_jump_pads(true);
+    Tas::abilities_set_pipes(true);
+    Tas::abilities_set_lifts(true);
+    Tas::deactivate_all_buttons();
+    collect_all_vanilla_cubes();
+    ARCHIPELAGO_STATE.score_memory_of_a_bird_minigame = 0;
+    ARCHIPELAGO_STATE.memory_of_a_bird_started = 0;
+    ARCHIPELAGO_STATE.memory_of_a_bird_activated_buttons = Set::new();
+    ARCHIPELAGO_STATE.memory_of_a_bird_pressed_buttons = Set::new();
+    Tas::set_location(Location { x: 2629.0479, y: -2249.6926, z: 1564.3643 });
+    let list = Tas::get_rando_sample(ARCHIPELAGO_STATE.possible_memory_of_a_bird_buttons, ARCHIPELAGO_STATE.memory_of_a_bird_number_buttons);
+    for l in list {
+        ARCHIPELAGO_STATE.memory_of_a_bird_activated_buttons.insert(l);
+    }
+    Tas::set_time_of_day(200.);
 }
 
 fn archipelago_block_brawl_start(){
@@ -3223,7 +3310,7 @@ fn archipelago_the_climb_start(mode: int){
 }
 
 fn ap_on_level_change_function(old: int, new: int) {
-    if ARCHIPELAGO_STATE.gamemode == 2 || ARCHIPELAGO_STATE.gamemode == 11 || ARCHIPELAGO_STATE.gamemode == 21 || ARCHIPELAGO_STATE.gamemode == 22 {
+    if ARCHIPELAGO_STATE.gamemode == 2 || ARCHIPELAGO_STATE.gamemode == 11 || ARCHIPELAGO_STATE.gamemode == 21 || ARCHIPELAGO_STATE.gamemode == 22 || ARCHIPELAGO_STATE.gamemode == 23 {
         // log(f"[AP] on_level_change: {old} -> {new}");
         Tas::set_level(30);
     }
@@ -3553,6 +3640,21 @@ fn archipelago_checked_location(id: int){
             ARCHIPELAGO_STATE.object_rando_next_check = "-";
             ARCHIPELAGO_STATE.object_rando_done = true;
         }
+    }
+
+    let memory_locations = List::of(10190001, 10190002, 10190003);
+    if memory_locations.contains(id) {
+        let mut number_pressed = 0;
+        for lid in memory_locations {
+            if ARCHIPELAGO_STATE.checked_locations.contains(lid) {
+                number_pressed += 1;
+            }
+        }
+        if number_pressed == memory_locations.len() {
+            ARCHIPELAGO_STATE.done_memory_of_a_bird_minigame = true;
+            ap_log(List::of(ColorfulText { text:"Completed Memory of a Bird Minigame!", color: AP_COLOR_GREEN }));
+        }
+        ARCHIPELAGO_STATE.progress_memory_of_a_bird_minigame = f"{number_pressed}/{memory_locations.len()}";
     }
 
 }

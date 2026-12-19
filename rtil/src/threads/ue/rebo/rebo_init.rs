@@ -171,6 +171,7 @@ pub fn create_config(rebo_stream_tx: Sender<ReboToStream>) -> ReboConfig {
         .add_function(raise_cluster_rebo)
         .add_function(raise_next_cluster)
         .add_function(get_defunct_rando_sample)
+        .add_function(get_rando_sample)
 
         .add_function(abilities_set_wall_jump)
         .add_function(abilities_set_ledge_grab)
@@ -3563,6 +3564,29 @@ fn raise_cluster(cluster_index: i32) {
 #[rebo::function("Tas::raise_next_cluster")]
 fn raise_next_cluster() {
     UMyGameInstance::raise_next_level();
+}
+
+
+#[rebo::function("Tas::get_rando_sample")]
+fn get_rando_sample(list: Vec<usize>, amount: usize) -> Vec<usize> {
+    let mut candidates: Vec<usize> = list.into_iter().collect();
+
+    // Fisher-Yates shuffle using the current time as a lightweight seed.
+    let mut state = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos() as usize;
+
+    for i in (1..candidates.len()).rev() {
+        state = state
+            .wrapping_mul(1664525)
+            .wrapping_add(1013904223);
+        let j = state % (i + 1);
+        candidates.swap(i, j);
+    }
+
+    candidates.truncate(amount);
+    candidates
 }
 
 

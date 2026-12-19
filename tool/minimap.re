@@ -140,7 +140,8 @@ fn minimap_draw_player(location: Location, rotation: Rotation, mut color: Color)
         ARCHIPELAGO_STATE.gamemode != 15 &&
         ARCHIPELAGO_STATE.gamemode != 16 &&
         ARCHIPELAGO_STATE.gamemode != 18 &&
-        ARCHIPELAGO_STATE.gamemode != 21 {
+        ARCHIPELAGO_STATE.gamemode != 21 &&
+        ARCHIPELAGO_STATE.gamemode != 23 {
         let minimap_size = Tas::minimap_size();
         let minimap_scale = MINIMAP_STATE.scale;
         let player_minimap_size = Tas::player_minimap_size();

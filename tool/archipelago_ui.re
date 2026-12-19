@@ -705,6 +705,10 @@ fn get_minigames_with_checks() -> List<string> {
         minigames.push("Object Rando");
     }
 
+    if ARCHIPELAGO_STATE.unlock_memory_of_a_bird_minigame && !ARCHIPELAGO_STATE.done_memory_of_a_bird_minigame {
+        minigames.push("Memory of a Bird");
+    }
+
     minigames
 }
 
@@ -1184,6 +1188,38 @@ fn create_archipelago_gamemodes_menu() -> Ui {
         },
     }, ARCHIPELAGO_STATE.object_rando_number_of_unlocks > 0);
 
+    make_gamemode_chooser_button(
+        "Memory of a Bird",
+        List::of(
+            Text { text: "Memory of a Bird - AP version" },
+            Text { text: "Memory of a Bird - 200IQ" },
+            Text { text: "Memory of a Bird - 2000IQ" },
+            Text { text: "Memory of a Bird - 20000IQ" },
+        ),
+        0,
+        ARCHIPELAGO_STATE.unlock_memory_of_a_bird_minigame,
+        false,
+        fn(index: int) {
+            if !ARCHIPELAGO_STATE.unlock_memory_of_a_bird_minigame {
+                return;
+            }
+            ARCHIPELAGO_STATE.memory_of_a_bird_mode = index;
+            if index == 0 {
+                ARCHIPELAGO_STATE.memory_of_a_bird_number_buttons = 3;
+            }
+            if index == 1 {
+                ARCHIPELAGO_STATE.memory_of_a_bird_number_buttons = 5;
+            }
+            if index == 2 {
+                ARCHIPELAGO_STATE.memory_of_a_bird_number_buttons = 8;
+            }
+            if index == 3 {
+                ARCHIPELAGO_STATE.memory_of_a_bird_number_buttons = 15;
+            }
+            archipelago_init(23);
+            leave_ui();
+        }
+    );
 
     let elems = List::of(
         UiElement::ColorButton(UiColorButton {
@@ -1419,6 +1455,17 @@ fn get_status_text_lines() -> List<ColorfulText> {
                 ColorfulText { text: f"\nScore: {ARCHIPELAGO_STATE.object_rando_score}", color: COLOR_WHITE },
                 ColorfulText { text: f"\nNext check: {ARCHIPELAGO_STATE.object_rando_next_check}", color: COLOR_WHITE },
                 ColorfulText { text: f"\nIn logic: {ARCHIPELAGO_STATE.object_rando_score_in_logic}", color: COLOR_WHITE },
+            ),
+            23 => List::of(
+                ColorfulText { text: "Archipelago - Memory oa Bird\n", color: COLOR_WHITE },
+                ColorfulText { text: "Push the correct buttons!\n", color: AP_COLOR_CYAN },
+                ColorfulText { text: 
+                        if ARCHIPELAGO_STATE.score_memory_of_a_bird_minigame >= 0 {
+                            f"Buttons: {ARCHIPELAGO_STATE.score_memory_of_a_bird_minigame}/{ARCHIPELAGO_STATE.memory_of_a_bird_number_buttons}"
+                        } else {
+                            "FAILED! Wrong button, restart!\nLook carefully which\nbuttons to press at the start!"
+                        }
+                    , color: COLOR_WHITE },
             ),
 
             _ => List::of(
