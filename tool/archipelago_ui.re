@@ -700,8 +700,8 @@ fn get_minigames_with_checks() -> List<string> {
     if ARCHIPELAGO_STATE.unlock_relocate_minigame && !ARCHIPELAGO_STATE.done_relocate_minigame {
         minigames.push("Relocate");
     }
-
-    if ARCHIPELAGO_STATE.object_rando_score < ARCHIPELAGO_STATE.object_rando_score_in_logic {
+     
+    if ARCHIPELAGO_STATE.object_rando_score < ARCHIPELAGO_STATE.object_rando_score_in_logic && !ARCHIPELAGO_STATE.object_rando_done {
         minigames.push("Object Rando");
     }
 

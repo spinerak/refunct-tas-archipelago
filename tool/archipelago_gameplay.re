@@ -3773,6 +3773,7 @@ fn archipelago_send_check_OR(id: int){
     }
     if ARCHIPELAGO_STATE.object_rando_scores.len() > 0 {
         ARCHIPELAGO_STATE.object_rando_next_check = f"{ARCHIPELAGO_STATE.object_rando_scores.values().min().unwrap()}";
+        ARCHIPELAGO_STATE.object_rando_done = false;
     }else{
         ARCHIPELAGO_STATE.object_rando_next_check = "-";
         ARCHIPELAGO_STATE.object_rando_done = true;
