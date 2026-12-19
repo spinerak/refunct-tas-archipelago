@@ -17,7 +17,7 @@ Maybe [this](https://github.com/spinerak/refunct-tas-archipelago/blob/master/AP_
 ## Here's how to play Refunct in Archipelago.
 - You need to own the original game Refunct (via Steam).
 - Download the `archipelago-windows.zip` or `archipelago-linux.zip` from the [release](https://github.com/spinerak/refunct-tas-archipelago/releases/latest). Unzip the contents into any folder. (these were previously called `practice-windows` and `practice-linux`)
-- **\[Linux only]** Change the launch command for Refunct in Steam to `LD_PRELOAD="/path/to/archipelago-linux/librtil.so" %command%` (replace `/path/to/archipelago-linux` with the path to the unpacked `archipelago-linux` folder)
+- **\[Linux only]** Change the launch command for Refunct in Steam to `LD_PRELOAD="/path/to/archipelago-linux/librtil.so:$LD_PRELOAD" %command%` (replace `/path/to/archipelago-linux` with the path to the unpacked `archipelago-linux` folder)
 - Do the usual [Archipelago custom games things](https://archipelago.gg/tutorial/Archipelago/setup_en#playing-with-custom-worlds): get your yaml and apworld from the [release](https://github.com/spinerak/refunct-tas-archipelago/releases/latest), generate and host.
 - Open Refunct.
 - Once it's loaded, double-click `refunct-archipelago.exe` on Windows or `refunct-archipelago` on Linux (note: it may crash, just try again a couple of times, or check troubleshooting at the very bottom) (files were previously called `refunct-tas`).
