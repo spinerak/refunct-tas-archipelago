@@ -217,6 +217,14 @@ struct ArchipelagoState {
     memory_of_a_bird_number_buttons: int,
 
 
+    trollfunct_platforms: List<int>,
+    trollfunct_buttons: List<int>,
+    trollfunct_pressed: List<int>,
+    unlock_trollfunct_minigame: bool,
+    done_trollfunct_minigame: bool,
+    progress_trollfunct_minigame: string,
+
+
     last_platform_c: Option<int>,
     last_platform_p: Option<int>,
     checked_locations: List<int>,
@@ -449,11 +457,18 @@ fn fresh_archipelago_state() -> ArchipelagoState {
         memory_of_a_bird_pressed_buttons: Set::new(),
         memory_of_a_bird_mode: 0,
         memory_of_a_bird_number_buttons: 3,
+        
+        trollfunct_platforms: List::new(),
+        trollfunct_buttons: List::new(),
+        trollfunct_pressed: List::new(),
+        unlock_trollfunct_minigame: false,
+        done_trollfunct_minigame: false,
+        progress_trollfunct_minigame: "",
 
         last_platform_c: Option::None,
         last_platform_p: Option::None,
         checked_locations: List::new(),
-        mod_version: "2.1.0",
+        mod_version: "2.2.0",
         apworld_version: "",
 
         triggering_clusters: List::new(),
@@ -1003,6 +1018,34 @@ static mut ARCHIPELAGO_COMPONENT = Component {
                     Tas::enable_button(id / 10 - 1, (id % 10) - 1, Color { red: 1., green: 0., blue: 0., alpha: 1. });
                 }
                 Tas::set_goal_animation_should_play(false);
+            }
+        }
+        if ARCHIPELAGO_STATE.gamemode == 24 {
+            let mut id = 0;
+            if index.element_type == ElementType::Button {
+                id = 11000000 + (index.cluster_index + 1) * 100 + index.element_index + 1;
+                if ARCHIPELAGO_STATE.trollfunct_buttons.contains(id) {
+                    archipelago_send_check(id - 1000000 + 200000);
+                }
+            }
+            if index.element_type == ElementType::Platform {
+                id = 11010000 + (index.cluster_index + 1) * 100 + index.element_index + 1;
+            }
+            if index.element_type == ElementType::Pipe {
+                id = 11030000 + (index.cluster_index + 1) * 100 + index.element_index + 1;
+            }
+            if index.element_type == ElementType::Lift {
+                id = 11040000 + (index.cluster_index + 1) * 100 + index.element_index + 1;
+            }
+            if index.element_type == ElementType::Springpad {
+                id = 11050000 + (index.cluster_index + 1) * 100 + index.element_index + 1;
+            }
+            if !ARCHIPELAGO_STATE.trollfunct_platforms.contains(id) {
+                Tas::hide_objects(List::of(ElementIndex {
+                    cluster_index: index.cluster_index,
+                    element_type: index.element_type,
+                    element_index: index.element_index,
+                }));
             }
         }
     },
@@ -1709,6 +1752,10 @@ fn archipelago_received_item(index: int, item_id: int, starting_index: int) {
         ARCHIPELAGO_STATE.unlock_memory_of_a_bird_minigame = true;
         return;
     }
+    if item_id == 9999830 {  // Trollfunct Minigame
+        ARCHIPELAGO_STATE.unlock_trollfunct_minigame = true;
+        return;
+    }
 
     ARCHIPELAGO_STATE.received_items.push(item_id);
     if ARCHIPELAGO_STATE.started < 2 {
@@ -1931,7 +1978,7 @@ fn archipelago_init(gamemode: int){
     ARCHIPELAGO_STATE.gamemode = gamemode;
     ARCHIPELAGO_STATE.triggering_clusters.clear();
 
-    if gamemode == 2 || gamemode == 11 || gamemode == 21 || gamemode == 22  || gamemode == 23 {
+    if gamemode == 2 || gamemode == 11 || gamemode == 21 || gamemode == 22  || gamemode == 23 || gamemode == 24 {
         Tas::set_level(30);
     }
 
@@ -2041,6 +2088,9 @@ fn archipelago_start(){
     }
     if ARCHIPELAGO_STATE.gamemode == 23 {
         archipelago_memory_of_a_bird_start();
+    }
+    if ARCHIPELAGO_STATE.gamemode == 24 {
+        archipelago_trollfunct_start();
     }
 
     let mut i = 0;
@@ -2277,6 +2327,20 @@ fn archipelago_button_galore_start(){
     Tas::abilities_set_pipes(true);
     Tas::abilities_set_lifts(true);
     collect_all_vanilla_cubes();
+}
+
+fn archipelago_trollfunct_start(){
+    Tas::abilities_set_swim(true);
+    Tas::abilities_set_wall_jump(2, false);
+    Tas::abilities_set_ledge_grab(true);
+    Tas::abilities_set_jump_pads(true);
+    Tas::abilities_set_pipes(true);
+    Tas::abilities_set_lifts(true);
+    collect_all_vanilla_cubes();
+    Tas::deactivate_all_buttons();
+    for button in ARCHIPELAGO_STATE.trollfunct_buttons {
+        Tas::set_button_enabled((button - 11000000) / 100 - 1, button % 100 - 1, true);
+    }
 }
 
 fn archipelago_relocate_start(){
@@ -3310,7 +3374,7 @@ fn archipelago_the_climb_start(mode: int){
 }
 
 fn ap_on_level_change_function(old: int, new: int) {
-    if ARCHIPELAGO_STATE.gamemode == 2 || ARCHIPELAGO_STATE.gamemode == 11 || ARCHIPELAGO_STATE.gamemode == 21 || ARCHIPELAGO_STATE.gamemode == 22 || ARCHIPELAGO_STATE.gamemode == 23 {
+    if ARCHIPELAGO_STATE.gamemode == 2 || ARCHIPELAGO_STATE.gamemode == 11 || ARCHIPELAGO_STATE.gamemode == 21 || ARCHIPELAGO_STATE.gamemode == 22 || ARCHIPELAGO_STATE.gamemode == 23 || ARCHIPELAGO_STATE.gamemode == 24 {
         // log(f"[AP] on_level_change: {old} -> {new}");
         Tas::set_level(30);
     }
@@ -3406,7 +3470,6 @@ fn archipelago_checked_location(id: int){
             ap_log(List::of(ColorfulText { text:"Completed Seeker Minigame!", color: AP_COLOR_GREEN }));
         }
         ARCHIPELAGO_STATE.progress_seeker_minigame = f"{ARCHIPELAGO_STATE.seeker_extra_pressed.len()}/10";
-        
     }
     let button_galore_locations = List::of(10040101, 10040201, 10040301, 10040401, 10040501, 10040601, 10040701, 10040702, 10040801, 10040901, 10041001, 10041002, 10041101, 10041201, 10041301, 10041401, 10041501, 10041601, 10041701, 10041801, 10041802, 10041901, 10042001, 10042101, 10042201, 10042301, 10042401, 10042501, 10042601, 10042602, 10042603, 10042701, 10042801, 10042802, 10042901, 10043001, 10043101);
     if button_galore_locations.contains(id) {
@@ -3655,6 +3718,16 @@ fn archipelago_checked_location(id: int){
             ap_log(List::of(ColorfulText { text:"Completed Memory of a Bird Minigame!", color: AP_COLOR_GREEN }));
         }
         ARCHIPELAGO_STATE.progress_memory_of_a_bird_minigame = f"{number_pressed}/{memory_locations.len()}";
+    }
+    if id >= 10200000 && id < 10210000 {  // trollfunct
+        if !ARCHIPELAGO_STATE.trollfunct_pressed.contains(id ) {
+            ARCHIPELAGO_STATE.trollfunct_pressed.push(id);
+        }
+        if ARCHIPELAGO_STATE.trollfunct_pressed.len() == 10 {
+            ARCHIPELAGO_STATE.done_trollfunct_minigame = true;
+            ap_log(List::of(ColorfulText { text:"Completed Trollfunct Minigame!", color: AP_COLOR_GREEN }));
+        }
+        ARCHIPELAGO_STATE.progress_trollfunct_minigame = f"{ARCHIPELAGO_STATE.trollfunct_pressed.len()}/10";
     }
 
 }
@@ -4013,6 +4086,12 @@ fn archipelago_received_slot_data_list_of_ints(key: string, value: List<int>){
     }
     if key == "rando_mountain_order" {
         ARCHIPELAGO_STATE.rando_mountain_order = value;
+    }
+    if key == "trollfunct_platforms" {
+        ARCHIPELAGO_STATE.trollfunct_platforms = value;
+    }
+    if key == "trollfunct_buttons" {
+        ARCHIPELAGO_STATE.trollfunct_buttons = value;
     }
 }
 

@@ -120,6 +120,7 @@ pub fn create_config(rebo_stream_tx: Sender<ReboToStream>) -> ReboConfig {
         .add_function(disable_collision_randomly)
         .add_function(hide_all_objects)
         .add_function(dehide_objects)
+        .add_function(hide_objects)
         .add_function(set_platform_collision)
 
         .add_function(spawn_cube_rebo)
@@ -2542,6 +2543,38 @@ fn dehide_objects(objects: Vec<ElementIndex>) {
                         let element = scope.get(element);
                         element.set_collision(true);
                         element.set_hidden(false);
+                    }
+                };
+            }
+
+            match object.element_type {
+                ElementType::Platform => dehide!(level.platforms),
+                ElementType::Cube => dehide!(level.cubes),
+                ElementType::Button => dehide!(level.buttons),
+                ElementType::Lift => dehide!(level.lifts),
+                ElementType::Pipe => dehide!(level.pipes),
+                ElementType::Springpad => dehide!(level.springpads),
+            }
+        }
+    });
+}
+
+#[rebo::function("Tas::hide_objects")]
+fn hide_objects(objects: Vec<ElementIndex>) {
+    UeScope::with(|scope| {
+        let levels = LEVELS.lock().unwrap();
+
+        for object in objects {
+            let Some(level) = levels.get(object.cluster_index) else {
+                continue;
+            };
+
+            macro_rules! dehide {
+                ($list:expr) => {
+                    if let Some(element) = $list.get(object.element_index) {
+                        let element = scope.get(element);
+                        element.set_collision(false);
+                        element.set_hidden(true);
                     }
                 };
             }

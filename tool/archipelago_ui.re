@@ -709,6 +709,10 @@ fn get_minigames_with_checks() -> List<string> {
         minigames.push("Memory of a Bird");
     }
 
+    if ARCHIPELAGO_STATE.unlock_trollfunct_minigame && !ARCHIPELAGO_STATE.done_trollfunct_minigame {
+        minigames.push("Trollfunct");
+    }
+
     minigames
 }
 
@@ -1221,6 +1225,25 @@ fn create_archipelago_gamemodes_menu() -> Ui {
         }
     );
 
+    make_gamemode_button(UiButton {
+        label: Text { text: {
+            if ARCHIPELAGO_STATE.unlock_trollfunct_minigame {
+                "Trollfunct"
+            } else {
+                "Trollfunct (locked)"
+            }
+        } },
+        onclick: fn(label: Text) {
+            if !true {
+                // log("Trollfunct gamemode is locked!");
+                return;
+            }
+            // log("Set gamemode to Trollfunct");
+            archipelago_init(24);
+            leave_ui();
+        },
+    }, ARCHIPELAGO_STATE.unlock_trollfunct_minigame);
+
     let elems = List::of(
         UiElement::ColorButton(UiColorButton {
             label: Text { text: {
@@ -1466,6 +1489,11 @@ fn get_status_text_lines() -> List<ColorfulText> {
                             "FAILED! Wrong button, restart!\nLook carefully which\nbuttons to press at the start!"
                         }
                     , color: COLOR_WHITE },
+            ),
+            24 => List::of(
+                ColorfulText { text: "Archipelago - Trollfunct\n", color: COLOR_WHITE },
+                ColorfulText { text: "Just hit the buttons lol\n", color: AP_COLOR_CYAN },
+                ColorfulText { text: f"\nProgress: {ARCHIPELAGO_STATE.progress_trollfunct_minigame}", color: COLOR_WHITE },
             ),
 
             _ => List::of(
