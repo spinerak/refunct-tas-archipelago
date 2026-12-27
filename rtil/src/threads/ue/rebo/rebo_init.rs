@@ -754,13 +754,6 @@ fn step_internal<'i>(vm: &mut VmContext<'i, '_, '_>, expr_span: Span, suspend: S
                     log!("{}", msg);
                     
                     let mut state = STATE.lock().unwrap();
-                    let tx = &state.as_ref().unwrap().rebo_archipelago_tx;
-                    for game in &info.games {
-                        tx.send(ReboToArchipelago::ClientMessage(
-                            ClientMessage::GetDataPackage(GetDataPackage { games: Some(vec![game.clone()]) })
-                        )).unwrap();
-                    }
-
                     state.as_mut().unwrap().missing_datapackages = info.games.clone();
                     request_next_datapackage(state);
                 },
